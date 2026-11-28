@@ -105,6 +105,21 @@ describe('bookings', () => {
       expect((response.body as { room: { id: number } }[]).map((booking) => booking.room.id)).toEqual([3]);
     });
 
+    it('leaves cancelled bookings out of the planning', async () => {
+      const cancelled = await book();
+      await api.http.delete(`/bookings/${(cancelled.body as { id: number }).id}`).set('X-Member-Id', '1');
+      await book({ title: 'Reprise du créneau' }, '2');
+      const response = await api.http.get(`/bookings?date=${tuesday}&roomId=1`);
+      expect(response.body).toEqual([expect.objectContaining({ title: 'Reprise du créneau', cancelledAt: null })]);
+    });
+
+    it('keeps cancelled bookings among the bookings of a member', async () => {
+      const created = await book();
+      await api.http.delete(`/bookings/${(created.body as { id: number }).id}`).set('X-Member-Id', '1');
+      const response = await api.http.get('/bookings?memberId=1');
+      expect(response.body).toEqual([expect.objectContaining({ cancelledAt: '2026-11-02T08:10:00.000Z' })]);
+    });
+
     it('gives the bookings of a member', async () => {
       await book();
       await book({ roomId: 3 }, '2');

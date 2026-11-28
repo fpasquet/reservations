@@ -1,9 +1,12 @@
 import type { Booking } from './types';
 
-/** Les réservations d'un membre, à venir (de la plus proche à la plus lointaine) et passées (de la plus récente). */
+/**
+ * Les réservations d'un membre, à venir (de la plus proche à la plus lointaine) et passées (de la plus récente).
+ * Une réservation en cours reste à venir jusqu'à sa fin.
+ */
 export function splitByTime(bookings: Booking[], now: Date): { upcoming: Booking[]; past: Booking[] } {
   const upcoming = bookings
-    .filter((booking) => new Date(booking.startsAt) > now)
+    .filter((booking) => new Date(booking.endsAt) > now)
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const past = bookings
     .filter((booking) => !upcoming.includes(booking))

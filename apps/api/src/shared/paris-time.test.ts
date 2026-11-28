@@ -19,6 +19,29 @@ describe('parisDayRange', () => {
     expect(from.toISOString()).toBe('2026-11-02T23:00:00.000Z');
     expect(to.toISOString()).toBe('2026-11-03T23:00:00.000Z');
   });
+
+  it('lasts 23 hours on the spring forward Sunday and 25 hours on the fall back Sunday', () => {
+    const spring = parisDayRange('2026-03-29');
+    expect(spring.from.toISOString()).toBe('2026-03-28T23:00:00.000Z');
+    expect(spring.to.toISOString()).toBe('2026-03-29T22:00:00.000Z');
+    const fall = parisDayRange('2026-10-25');
+    expect(fall.from.toISOString()).toBe('2026-10-24T22:00:00.000Z');
+    expect(fall.to.toISOString()).toBe('2026-10-25T23:00:00.000Z');
+  });
+});
+
+describe('on the days the clocks change', () => {
+  it('reads the opening hours in the offset of the day', () => {
+    expect(parisInstant('2026-03-29', 8 * 60).toISOString()).toBe('2026-03-29T06:00:00.000Z');
+    expect(parisInstant('2026-03-29', 20 * 60).toISOString()).toBe('2026-03-29T18:00:00.000Z');
+    expect(parisInstant('2026-10-25', 8 * 60).toISOString()).toBe('2026-10-25T07:00:00.000Z');
+    expect(parisInstant('2026-10-25', 20 * 60).toISOString()).toBe('2026-10-25T19:00:00.000Z');
+  });
+
+  it('reads the Paris time around the change', () => {
+    expect(parisDateTime(new Date('2026-03-29T01:00:00Z'))).toEqual({ date: '2026-03-29', minutes: 3 * 60 });
+    expect(parisDateTime(new Date('2026-10-25T01:00:00Z'))).toEqual({ date: '2026-10-25', minutes: 2 * 60 });
+  });
 });
 
 describe('isIsoDate', () => {

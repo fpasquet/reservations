@@ -86,6 +86,22 @@ describe('checkSlot', () => {
     expect(() => checkSlot(summer, new Date('2026-06-30T12:00:00Z'))).not.toThrow();
   });
 
+  it.each([
+    // 29 mars : Paris passe à UTC+2 ; 25 octobre : Paris revient à UTC+1.
+    ['2026-03-29', '+02:00'],
+    ['2026-10-25', '+01:00'],
+  ])('keeps the opening hours from 8:00 to 20:00 on %s, when the clocks change', (date, offset) => {
+    const paris = (time: string) => new Date(`${date}T${time}:00${offset}`);
+    const before = new Date('2026-03-01T12:00:00Z');
+    expect(() => checkSlot({ startsAt: paris('08:00'), endsAt: paris('09:00') }, before)).not.toThrow();
+    expect(() => checkSlot({ startsAt: paris('19:00'), endsAt: paris('20:00') }, before)).not.toThrow();
+    expect(errorOf(() => checkSlot({ startsAt: paris('07:45'), endsAt: paris('09:00') }, before))).toMatchObject({
+      code: 'OUTSIDE_OPENING_HOURS',
+    });
+    expect(errorOf(() => checkSlot({ startsAt: paris('19:00'), endsAt: paris('20:15') }, before))).toMatchObject({
+      code: 'OUTSIDE_OPENING_HOURS',
+    });
+  });
 });
 
 const room: Room = {

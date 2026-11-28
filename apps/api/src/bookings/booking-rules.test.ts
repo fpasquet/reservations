@@ -37,6 +37,10 @@ describe('checkSlot', () => {
     });
   });
 
+  it('accepts a slot that ends at closing time', () => {
+    expect(() => checkSlot(slot('19:00', '20:00'), now)).not.toThrow();
+  });
+
   it('refuses a slot that ends after closing time', () => {
     expect(errorOf(() => checkSlot(slot('19:00', '20:15'), now))).toMatchObject({
       code: 'OUTSIDE_OPENING_HOURS',
@@ -81,6 +85,7 @@ describe('checkSlot', () => {
     const summer = { startsAt: new Date('2026-07-01T06:00:00Z'), endsAt: new Date('2026-07-01T07:00:00Z') };
     expect(() => checkSlot(summer, new Date('2026-06-30T12:00:00Z'))).not.toThrow();
   });
+
 });
 
 const room: Room = {

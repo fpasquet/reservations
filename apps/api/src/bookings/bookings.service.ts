@@ -4,6 +4,7 @@ import { ROOMS_REPOSITORY, type RoomsRepository } from '../rooms/rooms.repositor
 import { CLOCK, type Clock } from '../shared/clock.js';
 import { DomainError } from '../shared/domain-error.js';
 import { parisDayRange } from '../shared/paris-time.js';
+import { WaitlistService } from '../waitlist/waitlist.service.js';
 import type { Booking, BookingRequest } from './booking.js';
 import { checkCancellation, checkCapacity, checkSlot, overlaps } from './booking-rules.js';
 import { BOOKINGS_REPOSITORY, type BookingsRepository } from './bookings.repository.js';
@@ -15,6 +16,7 @@ export class BookingsService {
     @Inject(ROOMS_REPOSITORY) private readonly rooms: RoomsRepository,
     @Inject(MEMBERS_REPOSITORY) private readonly members: MembersRepository,
     @Inject(CLOCK) private readonly clock: Clock,
+    @Inject(WaitlistService) private readonly waitlist: WaitlistService,
   ) {}
 
   /** Le planning d'une journée (YYYY-MM-DD, à Paris), de toutes les salles ou d'une seule. */
@@ -43,7 +45,8 @@ export class BookingsService {
         booking.cancelledAt === null &&
         overlaps(request, { startsAt: new Date(booking.startsAt), endsAt: new Date(booking.endsAt) }),
     );
-    if (conflict) {
+    // Un créneau libéré reste proposé 30 minutes au premier inscrit de la liste d'attente.
+    if (conflict || (await this.waitlist.isHeldForAnother(memberId, request))) {
       throw new DomainError('ROOM_ALREADY_BOOKED', `${room.name} is already booked at that time`, 'startsAt');
     }
 
@@ -55,6 +58,9 @@ export class BookingsService {
     if (!booking) throw new DomainError('BOOKING_NOT_FOUND', `booking ${bookingId} not found`);
     const now = this.clock.now();
     checkCancellation(booking, memberId, now);
-    return this.bookings.cancel(bookingId, now);
+    const cancelled = await this.bookings.cancel(bookingId, now);
+    // Le créneau libéré est proposé au premier inscrit de la liste d'attente.
+    await this.waitlist.settle(now);
+    return cancelled;
   }
 }

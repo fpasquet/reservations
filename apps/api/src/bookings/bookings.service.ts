@@ -1,9 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ClosedDaysService } from '../closed-days/closed-days.service.js';
 import { MEMBERS_REPOSITORY, type MembersRepository } from '../members/members.repository.js';
 import { ROOMS_REPOSITORY, type RoomsRepository } from '../rooms/rooms.repository.js';
 import { CLOCK, type Clock } from '../shared/clock.js';
 import { DomainError } from '../shared/domain-error.js';
-import { parisDayRange } from '../shared/paris-time.js';
+import { parisDateTime, parisDayRange } from '../shared/paris-time.js';
 import type { Booking, BookingRequest } from './booking.js';
 import { checkCancellation, checkCapacity, checkSlot, overlaps } from './booking-rules.js';
 import { BOOKINGS_REPOSITORY, type BookingsRepository } from './bookings.repository.js';
@@ -15,6 +16,7 @@ export class BookingsService {
     @Inject(ROOMS_REPOSITORY) private readonly rooms: RoomsRepository,
     @Inject(MEMBERS_REPOSITORY) private readonly members: MembersRepository,
     @Inject(CLOCK) private readonly clock: Clock,
+    @Inject(ClosedDaysService) private readonly closedDays: ClosedDaysService,
   ) {}
 
   /** Le planning d'une journée (YYYY-MM-DD, à Paris), de toutes les salles ou d'une seule. */
@@ -35,6 +37,7 @@ export class BookingsService {
     if (!room) throw new DomainError('ROOM_NOT_FOUND', `room ${request.roomId} not found`, 'roomId');
 
     checkSlot(request, this.clock.now());
+    await this.closedDays.checkOpen(parisDateTime(request.startsAt).date);
     checkCapacity(room, request.attendees);
 
     const sameRoom = await this.bookings.listBetween(request.startsAt, request.endsAt, room.id);

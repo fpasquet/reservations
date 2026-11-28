@@ -17,6 +17,7 @@ const MESSAGES: Record<string, string> = {
   NOT_ON_QUARTER_HOUR: 'Les réservations commencent et finissent au quart d’heure.',
   TOO_LONG: 'Une réservation dure au plus 4 heures.',
   IN_THE_PAST: 'Ce créneau est déjà passé.',
+  CLOSED_DAY: 'L’espace est fermé ce jour-là, aucune réservation n’est possible.',
   OVER_CAPACITY: 'La salle ne peut pas accueillir autant de participants.',
   ROOM_ALREADY_BOOKED: 'La salle est déjà réservée sur une partie de ce créneau.',
   NOT_YOUR_BOOKING: 'Seule la personne qui a réservé peut annuler.',

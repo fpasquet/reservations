@@ -151,4 +151,35 @@ describe('bookings', () => {
       expect((await api.http.delete('/bookings/99').set('X-Member-Id', '1')).status).toBe(404);
     });
   });
+
+  describe('on the days the clocks change', () => {
+    beforeEach(async () => {
+      await api.app.close();
+      api = await createTestApp(new Date('2026-03-01T12:00:00Z'));
+    });
+
+    it.each([
+      // 29 mars : Paris passe de UTC+1 à UTC+2 ; 25 octobre : Paris revient de UTC+2 à UTC+1.
+      { date: '2026-03-29', offset: '+02:00', before: '2026-03-28T19:00:00+01:00', after: '2026-03-30T08:00:00+02:00' },
+      { date: '2026-10-25', offset: '+01:00', before: '2026-10-24T19:00:00+02:00', after: '2026-10-26T08:00:00+01:00' },
+    ])('gives the planning of $date from 8:00 to 20:00', async ({ date, offset, before, after }) => {
+      const paris = (time: string) => new Date(`${date}T${time}:00${offset}`).toISOString();
+      const hourFrom = (startsAt: string) => new Date(new Date(startsAt).getTime() + 3_600_000).toISOString();
+      const slots = [
+        [paris('08:00'), paris('09:00')],
+        [paris('19:00'), paris('20:00')],
+        [before, hourFrom(before)],
+        [after, hourFrom(after)],
+      ];
+      for (const [startsAt, endsAt] of slots) {
+        expect((await book({ startsAt, endsAt })).status).toBe(201);
+      }
+      const response = await api.http.get(`/bookings?date=${date}`);
+      const planning = response.body as { startsAt: string; endsAt: string }[];
+      expect(planning.map(({ startsAt, endsAt }) => [startsAt, endsAt])).toEqual([
+        [paris('08:00'), paris('09:00')],
+        [paris('19:00'), paris('20:00')],
+      ]);
+    });
+  });
 });

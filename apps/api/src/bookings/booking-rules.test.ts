@@ -37,6 +37,10 @@ describe('checkSlot', () => {
     });
   });
 
+  it('accepts a slot that ends at closing time', () => {
+    expect(() => checkSlot(slot('19:00', '20:00'), now)).not.toThrow();
+  });
+
   it('refuses a slot that ends after closing time', () => {
     expect(errorOf(() => checkSlot(slot('19:00', '20:15'), now))).toMatchObject({
       code: 'OUTSIDE_OPENING_HOURS',
@@ -80,6 +84,23 @@ describe('checkSlot', () => {
   it('reads the opening hours in Paris time, in summer too', () => {
     const summer = { startsAt: new Date('2026-07-01T06:00:00Z'), endsAt: new Date('2026-07-01T07:00:00Z') };
     expect(() => checkSlot(summer, new Date('2026-06-30T12:00:00Z'))).not.toThrow();
+  });
+
+  it.each([
+    // 29 mars : Paris passe à UTC+2 ; 25 octobre : Paris revient à UTC+1.
+    ['2026-03-29', '+02:00'],
+    ['2026-10-25', '+01:00'],
+  ])('keeps the opening hours from 8:00 to 20:00 on %s, when the clocks change', (date, offset) => {
+    const paris = (time: string) => new Date(`${date}T${time}:00${offset}`);
+    const before = new Date('2026-03-01T12:00:00Z');
+    expect(() => checkSlot({ startsAt: paris('08:00'), endsAt: paris('09:00') }, before)).not.toThrow();
+    expect(() => checkSlot({ startsAt: paris('19:00'), endsAt: paris('20:00') }, before)).not.toThrow();
+    expect(errorOf(() => checkSlot({ startsAt: paris('07:45'), endsAt: paris('09:00') }, before))).toMatchObject({
+      code: 'OUTSIDE_OPENING_HOURS',
+    });
+    expect(errorOf(() => checkSlot({ startsAt: paris('19:00'), endsAt: paris('20:15') }, before))).toMatchObject({
+      code: 'OUTSIDE_OPENING_HOURS',
+    });
   });
 });
 

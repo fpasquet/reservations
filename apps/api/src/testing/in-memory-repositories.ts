@@ -2,6 +2,7 @@ import type { Booking, NewBooking } from '../bookings/booking.js';
 import type { BookingsRepository } from '../bookings/bookings.repository.js';
 import type { Member } from '../members/member.js';
 import type { MembersRepository } from '../members/members.repository.js';
+import type { RemindersRepository } from '../reminders/reminders.repository.js';
 import type { Room, RoomFilters } from '../rooms/room.js';
 import type { RoomsRepository } from '../rooms/rooms.repository.js';
 
@@ -88,3 +89,19 @@ export class InMemoryBookingsRepository implements BookingsRepository {
 }
 
 const byStart = (a: Booking, b: Booking) => a.startsAt.localeCompare(b.startsAt);
+
+export class InMemoryRemindersRepository implements RemindersRepository {
+  readonly sent = new Set<string>();
+
+  claim(memberId: number, date: string): Promise<boolean> {
+    const key = `${memberId}:${date}`;
+    if (this.sent.has(key)) return Promise.resolve(false);
+    this.sent.add(key);
+    return Promise.resolve(true);
+  }
+
+  release(memberId: number, date: string): Promise<void> {
+    this.sent.delete(`${memberId}:${date}`);
+    return Promise.resolve();
+  }
+}

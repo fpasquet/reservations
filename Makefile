@@ -23,14 +23,14 @@ install: mounts ## Construit les images, installe les dépendances (volumes Dock
 	$(COMPOSE) build
 	$(COMPOSE) run --rm install
 
-up: mounts ## Démarre Postgres, l'API et l'interface en arrière-plan, attend qu'ils soient prêts
+up: mounts ## Démarre Postgres, Mailpit, l'API et l'interface en arrière-plan, attend qu'ils soient prêts
 	$(COMPOSE) up -d --wait
 
 down: ## Arrête tous les conteneurs (les données restent)
 	$(COMPOSE) --profile '*' down --remove-orphans
 
 dev: up ## Comme up, puis suit les journaux de l'API (http://localhost:4030) et de l'interface (http://localhost:3030)
-	@echo "Interface : http://localhost:$${WEB_PORT:-3030} · API : http://localhost:$${API_PORT:-4030} · Ctrl+C arrête l'affichage, make down la pile"
+	@echo "Interface : http://localhost:$${WEB_PORT:-3030} · API : http://localhost:$${API_PORT:-4030} · E-mails (Mailpit) : http://localhost:$${MAILPIT_PORT:-8030} · Ctrl+C arrête l'affichage, make down la pile"
 	$(COMPOSE) logs -f --tail=20 api web
 
 logs: ## Suit les journaux de tous les conteneurs

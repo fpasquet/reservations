@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { type ReactNode, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { type ReactNode, useEffect, useState } from 'react';
 import { cancelBooking, getMemberBookings } from '@/lib/api';
-import { isCancellable, splitByTime } from '@/lib/bookings';
+import { type CancelLink, isCancellable, splitByTime } from '@/lib/bookings';
 import { messageFor } from '@/lib/error-messages';
 import { formatDay, formatMinutes, parisDateTime } from '@/lib/paris-time';
 import type { Booking, Member } from '@/lib/types';
@@ -30,10 +31,16 @@ function describe(booking: Booking): string {
   return `${booking.room.name}, ${formatDay(start.date)} de ${formatMinutes(start.minutes)} à ${formatMinutes(end.minutes)}`;
 }
 
-export function MyBookings() {
-  const { member, members } = useMember();
+export function MyBookings({ cancelLink = null }: { cancelLink?: CancelLink | null }) {
+  const { member, members, selectMember } = useMember();
+  const linkedMember = cancelLink ? members.data?.find((candidate) => candidate.id === cancelLink.memberId) : undefined;
 
-  if (members.status === 'loading') return <ListSkeleton />;
+  // Pas encore d'authentification : le lien du rappel désigne le membre à qui il a été envoyé.
+  useEffect(() => {
+    if (linkedMember && member?.id !== linkedMember.id) selectMember(linkedMember.id);
+  }, [linkedMember, member, selectMember]);
+
+  if (members.status === 'loading' || (linkedMember && member?.id !== linkedMember.id)) return <ListSkeleton />;
   if (!member) {
     return (
       <Page>
@@ -45,7 +52,13 @@ export function MyBookings() {
       </Page>
     );
   }
-  return <MemberBookings key={member.id} member={member} />;
+  return (
+    <MemberBookings
+      key={member.id}
+      member={member}
+      cancelId={cancelLink?.memberId === member.id ? cancelLink.bookingId : null}
+    />
+  );
 }
 
 function Page({ children }: { children: ReactNode }) {
@@ -66,13 +79,38 @@ function Page({ children }: { children: ReactNode }) {
   );
 }
 
-function MemberBookings({ member }: { member: Member }) {
+function MemberBookings({ member, cancelId }: { member: Member; cancelId: number | null }) {
   const bookings = useResource(`member-bookings:${member.id}`, () => getMemberBookings(member.id));
   const now = useNow();
   const notify = useToast();
+  const router = useRouter();
   const [tab, setTab] = useState<TabId>('upcoming');
   const [toCancel, setToCancel] = useState<Booking | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  // Le lien d'annulation du rappel ouvre la confirmation dès que les réservations sont chargées, pendant le rendu
+  // (pas d'effet en cascade) ; il ne sert qu'une fois.
+  const [pendingCancelId, setPendingCancelId] = useState(cancelId);
+  const [linkProblem, setLinkProblem] = useState<string | null>(null);
+  if (pendingCancelId !== null && bookings.data) {
+    setPendingCancelId(null);
+    const booking = bookings.data.find((candidate) => candidate.id === pendingCancelId);
+    if (booking && isCancellable(booking, now)) setToCancel(booking);
+    else
+      setLinkProblem(
+        booking
+          ? `${describe(booking)} : la réservation est déjà annulée ou a commencé.`
+          : 'Cette réservation est introuvable.',
+      );
+  }
+
+  useEffect(() => {
+    if (linkProblem) notify({ tone: 'danger', title: 'Annulation impossible', description: linkProblem });
+  }, [linkProblem, notify]);
+
+  // L'adresse quitte les paramètres du lien : un rechargement de la page ne rouvre pas la confirmation.
+  useEffect(() => {
+    if (cancelId !== null) router.replace('/my-bookings', { scroll: false });
+  }, [cancelId, router]);
 
   if (bookings.status === 'loading') return <ListSkeleton />;
   if (bookings.status === 'error') {

@@ -51,6 +51,13 @@ services:
       PORT: 4030
       APP_URL: http://localhost:${WEB_PORT:-3030}
       FAKE_NOW: ${FAKE_NOW:-}
+      # Envoi des e-mails (rappels de la veille) : Mailpit par défaut ; un SMTP_HOST vide désactive l'envoi.
+      SMTP_HOST: ${SMTP_HOST-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-La Verrière <reservations@la-verriere.fr>}
     # L'horloge réglable part de FAKE_NOW au démarrage du conteneur, pas à chaque rechargement du code.
     command:
       ['sh', '-c', 'export FAKE_NOW_SINCE="$${FAKE_NOW_SINCE:-$$(date +%s)}"; exec pnpm --filter @reservations/api dev']
@@ -59,6 +66,7 @@ services:
     depends_on:
       install: { condition: service_completed_successfully }
       db: { condition: service_healthy }
+      mailpit: { condition: service_healthy }
     # -Y off : la sonde vise le conteneur lui-même, jamais un proxy (le wget de busybox ignore no_proxy).
     healthcheck:
       test: ['CMD-SHELL', 'wget -Y off -qO- http://127.0.0.1:4030/api/health || exit 1']
@@ -89,6 +97,16 @@ services:
       test: ['CMD-SHELL', 'wget -Y off -qO- http://127.0.0.1:3030/ || exit 1']
       interval: 5s
       retries: 60
+
+  # Serveur SMTP de développement : garde les e-mails envoyés par l'API, lisibles sur http://localhost:8030.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - '127.0.0.1:${MAILPIT_PORT:-8030}:8025'
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 2s
+      retries: 30
 
   # make db-migrate : applique les migrations en attente.
   migrate:

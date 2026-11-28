@@ -1,12 +1,13 @@
 'use client';
 
 import { type FormEvent, useState } from 'react';
-import { ApiError, createBooking } from '@/lib/api';
+import { ApiError, createBooking, joinWaitlist } from '@/lib/api';
 import { messageFor } from '@/lib/error-messages';
 import { formatDay, formatMinutes, parisInstant, todayInParis } from '@/lib/paris-time';
 import { seatsLabel } from '@/lib/rooms';
 import { CLOSING_TIME, DEFAULT_DURATION, OPENING_TIME, STEP_MINUTES, timeOptions } from '@/lib/schedule';
-import type { Booking, Room } from '@/lib/types';
+import type { Booking, BookingRequest, Room } from '@/lib/types';
+import { announceWaitlistChange } from '@/lib/use-waitlist';
 import { useMember } from './member-context';
 import { Button } from './ui/button';
 import { Dialog } from './ui/dialog';
@@ -88,6 +89,9 @@ function BookingForm({
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Le créneau est pris : le membre peut s'inscrire sur sa liste d'attente.
+  const [slotTaken, setSlotTaken] = useState(false);
+  const [joining, setJoining] = useState(false);
 
   const room = rooms.find((candidate) => String(candidate.id) === roomId);
 
@@ -110,26 +114,34 @@ function BookingForm({
     return found;
   }
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  /** La demande du formulaire, ou null s'il reste une erreur (affichée). */
+  function checkedRequest(): BookingRequest | null {
     setFormError(null);
+    setSlotTaken(false);
     if (!member) {
       setFormError(messageFor(new ApiError(400, 'MISSING_MEMBER')));
-      return;
+      return null;
     }
     const found = validate();
     setErrors(found);
-    if (Object.keys(found).length > 0 || !room) return;
+    if (Object.keys(found).length > 0 || !room) return null;
+    return {
+      roomId: room.id,
+      title: title.trim(),
+      attendees: attendees === '' ? null : Number(attendees),
+      startsAt: parisInstant(date, start).toISOString(),
+      endsAt: parisInstant(date, end).toISOString(),
+    };
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const request = checkedRequest();
+    if (!member || !room || !request) return;
 
     setSubmitting(true);
     try {
-      const booking = await createBooking(member.id, {
-        roomId: room.id,
-        title: title.trim(),
-        attendees: attendees === '' ? null : Number(attendees),
-        startsAt: parisInstant(date, start).toISOString(),
-        endsAt: parisInstant(date, end).toISOString(),
-      });
+      const booking = await createBooking(member.id, request);
       notify({
         tone: 'success',
         title: 'Salle réservée',
@@ -138,13 +150,36 @@ function BookingForm({
       onBooked(booking);
     } catch (error) {
       const field = error instanceof ApiError && error.field ? API_FIELDS[error.field] : undefined;
-      if (field && !(error instanceof ApiError && error.code === 'ROOM_ALREADY_BOOKED')) {
+      const taken = error instanceof ApiError && error.code === 'ROOM_ALREADY_BOOKED';
+      if (field && !taken) {
         setErrors({ [field]: messageFor(error) });
       } else {
         setFormError(messageFor(error));
+        setSlotTaken(taken);
       }
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function joinQueue() {
+    const request = checkedRequest();
+    if (!member || !room || !request) return;
+
+    setJoining(true);
+    try {
+      await joinWaitlist(member.id, request);
+      announceWaitlistChange();
+      notify({
+        tone: 'success',
+        title: 'Inscription sur la liste d’attente',
+        description: `${room.name}, ${formatDay(date)} de ${formatMinutes(start)} à ${formatMinutes(end)}. Si le créneau se libère, nous vous préviendrons dans « Mes réservations ».`,
+      });
+      onCancel();
+    } catch (error) {
+      setFormError(messageFor(error));
+    } finally {
+      setJoining(false);
     }
   }
 
@@ -156,7 +191,26 @@ function BookingForm({
       {formError && (
         <div role="alert" className="flex gap-2 rounded-control bg-danger-soft p-3 text-sm text-danger">
           <AlertIcon className="mt-0.5 size-4 shrink-0" />
-          <p>{formError}</p>
+          <div className="flex flex-col gap-2">
+            <p>{formError}</p>
+            {slotTaken && (
+              <>
+                <p className="text-ink">
+                  Inscrivez-vous sur la liste d’attente : si le créneau se libère, nous vous préviendrons dans « Mes
+                  réservations » et vous aurez 30 minutes pour le confirmer.
+                </p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="self-start"
+                  onClick={() => void joinQueue()}
+                  disabled={joining}
+                >
+                  {joining ? 'Inscription…' : 'M’inscrire sur la liste d’attente'}
+                </Button>
+              </>
+            )}
+          </div>
         </div>
       )}
 

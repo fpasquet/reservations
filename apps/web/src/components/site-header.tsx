@@ -2,6 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useNow } from '@/lib/use-now';
+import { useMemberWaitlist } from '@/lib/use-waitlist';
+import { pendingOffers } from '@/lib/waitlist';
+import { useMember } from './member-context';
 import { MemberPicker } from './member-picker';
 import { cn } from './ui/cn';
 
@@ -14,8 +18,17 @@ const LINKS = [
 const isActive = (pathname: string, href: string) =>
   href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
 
+/** Nombre de créneaux libérés que le membre connecté peut encore confirmer. */
+function useOfferCount(): number {
+  const { member } = useMember();
+  const waitlist = useMemberWaitlist(member?.id ?? null);
+  const now = useNow();
+  return waitlist.status === 'ready' ? pendingOffers(waitlist.data, now).length : 0;
+}
+
 export function SiteHeader() {
   const pathname = usePathname();
+  const offerCount = useOfferCount();
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6 lg:h-header lg:flex-nowrap lg:py-0">
@@ -53,6 +66,14 @@ export function SiteHeader() {
                     )}
                   >
                     {link.label}
+                    {link.href === '/my-bookings' && offerCount > 0 && (
+                      <span className="ml-1.5 grid min-w-5 place-items-center rounded-pill bg-warning px-1.5 text-xs font-semibold text-white">
+                        {offerCount}
+                        <span className="sr-only">
+                          {offerCount > 1 ? ' créneaux libérés à confirmer' : ' créneau libéré à confirmer'}
+                        </span>
+                      </span>
+                    )}
                   </Link>
                 </li>
               );

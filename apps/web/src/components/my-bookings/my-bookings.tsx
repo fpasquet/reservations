@@ -2,13 +2,15 @@
 
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
-import { cancelBooking, getMemberBookings } from '@/lib/api';
+import { cancelBooking, confirmWaitlistOffer, getMemberBookings, leaveWaitlist } from '@/lib/api';
 import { isCancellable, splitByTime } from '@/lib/bookings';
 import { messageFor } from '@/lib/error-messages';
 import { formatDay, formatMinutes, parisDateTime } from '@/lib/paris-time';
-import type { Booking, Member } from '@/lib/types';
+import type { Booking, Member, WaitlistEntry } from '@/lib/types';
 import { useNow } from '@/lib/use-now';
 import { useResource } from '@/lib/use-resource';
+import { useMemberWaitlist } from '@/lib/use-waitlist';
+import { currentEntries, pendingOffers } from '@/lib/waitlist';
 import { useMember } from '../member-context';
 import { Badge } from '../ui/badge';
 import { Button, buttonClasses } from '../ui/button';
@@ -18,8 +20,9 @@ import { EmptyState, ErrorState, LoadingLabel, Skeleton } from '../ui/feedback';
 import { CalendarIcon, ClockIcon, UsersIcon } from '../ui/icons';
 import { TabPanel, Tabs } from '../ui/tabs';
 import { useToast } from '../ui/toast';
+import { describeEntry, WaitlistItem, WaitlistOffers } from './waitlist';
 
-type TabId = 'upcoming' | 'past';
+type TabId = 'upcoming' | 'past' | 'waitlist';
 
 const monthFormat = new Intl.DateTimeFormat('fr-FR', { month: 'short', timeZone: 'Europe/Paris' });
 const dayNumberFormat = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', timeZone: 'Europe/Paris' });
@@ -54,7 +57,7 @@ function Page({ children }: { children: ReactNode }) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Mes réservations</h1>
-          <p className="mt-1 text-ink-muted">Vos créneaux à venir et votre historique.</p>
+          <p className="mt-1 text-ink-muted">Vos créneaux à venir, vos listes d’attente et votre historique.</p>
         </div>
         <Link href="/" className={buttonClasses({ variant: 'secondary' })}>
           <CalendarIcon />
@@ -73,6 +76,8 @@ function MemberBookings({ member }: { member: Member }) {
   const [tab, setTab] = useState<TabId>('upcoming');
   const [toCancel, setToCancel] = useState<Booking | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const waitlist = useMemberWaitlist(member.id);
+  const [busyEntryId, setBusyEntryId] = useState<number | null>(null);
 
   if (bookings.status === 'loading') return <ListSkeleton />;
   if (bookings.status === 'error') {
@@ -85,6 +90,35 @@ function MemberBookings({ member }: { member: Member }) {
 
   const { upcoming, past } = splitByTime(bookings.data, now);
   const shown = tab === 'upcoming' ? upcoming : past;
+  const entries = waitlist.status === 'ready' ? currentEntries(waitlist.data, now) : [];
+  const offers = pendingOffers(entries, now);
+
+  async function confirmOffer(entry: WaitlistEntry) {
+    setBusyEntryId(entry.id);
+    try {
+      await confirmWaitlistOffer(member.id, entry.id);
+      notify({ tone: 'success', title: 'Salle réservée', description: describeEntry(entry) });
+      bookings.reload();
+    } catch (error) {
+      notify({ tone: 'danger', title: 'Confirmation impossible', description: messageFor(error) });
+    } finally {
+      setBusyEntryId(null);
+      waitlist.refresh();
+    }
+  }
+
+  async function leave(entry: WaitlistEntry) {
+    setBusyEntryId(entry.id);
+    try {
+      await leaveWaitlist(member.id, entry.id);
+      notify({ tone: 'success', title: 'Désinscription de la liste d’attente', description: describeEntry(entry) });
+    } catch (error) {
+      notify({ tone: 'danger', title: 'Désinscription impossible', description: messageFor(error) });
+    } finally {
+      setBusyEntryId(null);
+      waitlist.refresh();
+    }
+  }
 
   async function confirmCancel() {
     if (!toCancel) return;
@@ -103,6 +137,13 @@ function MemberBookings({ member }: { member: Member }) {
 
   return (
     <Page>
+      <WaitlistOffers
+        offers={offers}
+        now={now}
+        busyId={busyEntryId}
+        onConfirm={(entry) => void confirmOffer(entry)}
+        onDecline={(entry) => void leave(entry)}
+      />
       <div>
         <Tabs
           idPrefix="my-bookings"
@@ -112,10 +153,43 @@ function MemberBookings({ member }: { member: Member }) {
           tabs={[
             { id: 'upcoming', label: 'À venir', count: upcoming.length },
             { id: 'past', label: 'Passées', count: past.length },
+            {
+              id: 'waitlist',
+              label: 'Liste d’attente',
+              count: waitlist.status === 'ready' ? entries.length : undefined,
+            },
           ]}
         />
         <TabPanel idPrefix="my-bookings" id={tab}>
-          {shown.length === 0 ? (
+          {tab === 'waitlist' ? (
+            waitlist.status === 'loading' ? (
+              <div className="flex flex-col gap-3">
+                <LoadingLabel>Chargement de vos listes d’attente…</LoadingLabel>
+                <Skeleton className="h-20 rounded-card" />
+              </div>
+            ) : waitlist.status === 'error' ? (
+              <ErrorState message={messageFor(waitlist.error)} onRetry={waitlist.reload} />
+            ) : entries.length === 0 ? (
+              <EmptyState
+                icon={<ClockIcon className="size-6" />}
+                title="Aucune liste d’attente"
+                description="Quand un créneau est déjà pris, inscrivez-vous sur sa liste d’attente depuis le formulaire de réservation : s’il se libère, vous aurez 30 minutes pour le confirmer."
+              />
+            ) : (
+              <ul className="flex flex-col gap-3">
+                {entries.map((entry) => (
+                  <WaitlistItem
+                    key={entry.id}
+                    entry={entry}
+                    now={now}
+                    busy={busyEntryId === entry.id}
+                    onConfirm={() => void confirmOffer(entry)}
+                    onLeave={() => void leave(entry)}
+                  />
+                ))}
+              </ul>
+            )
+          ) : shown.length === 0 ? (
             tab === 'upcoming' ? (
               <EmptyState
                 icon={<CalendarIcon className="size-6" />}

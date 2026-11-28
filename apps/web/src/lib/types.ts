@@ -37,3 +37,19 @@ export interface BookingRequest {
   startsAt: string;
   endsAt: string;
 }
+
+/** Une inscription en cours sur liste d'attente : en attente, ou créneau libéré à confirmer avant `offerExpiresAt`. */
+export interface WaitlistEntry {
+  id: number;
+  room: { id: number; name: string };
+  member: { id: number; fullName: string };
+  title: string;
+  attendees: number | null;
+  startsAt: string;
+  endsAt: string;
+  createdAt: string;
+  status: 'waiting' | 'offered';
+  offerExpiresAt: string | null;
+  /** Rang dans la file (1 = premier). */
+  position: number;
+}

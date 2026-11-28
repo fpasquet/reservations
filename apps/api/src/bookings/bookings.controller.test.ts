@@ -45,6 +45,13 @@ describe('bookings', () => {
       });
     });
 
+    it('refuses a booking on a public holiday', async () => {
+      const armistice = '2026-11-11';
+      const response = await book({ startsAt: at(armistice, '10:00'), endsAt: at(armistice, '11:00') });
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({ code: 'CLOSED_DAY', field: 'startsAt' });
+    });
+
     it('refuses a slot that overlaps another booking of the same room', async () => {
       await book();
       const response = await book({ startsAt: at(tuesday, '10:30'), endsAt: at(tuesday, '11:30') }, '2');

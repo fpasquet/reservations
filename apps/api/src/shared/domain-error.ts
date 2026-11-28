@@ -13,6 +13,7 @@ export type ErrorCode =
   | 'NOT_ON_QUARTER_HOUR'
   | 'TOO_LONG'
   | 'IN_THE_PAST'
+  | 'CLOSED_DAY'
   | 'OVER_CAPACITY'
   | 'ROOM_ALREADY_BOOKED'
   | 'NOT_YOUR_BOOKING'

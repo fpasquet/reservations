@@ -23,6 +23,8 @@ describe('splitByTime', () => {
   const tomorrow = booking(2, '2026-11-04T09:00:00Z', '2026-11-04T10:00:00Z');
   const later = booking(3, '2026-11-03T14:00:00Z', '2026-11-03T15:00:00Z');
   const lastWeek = booking(4, '2026-10-27T09:00:00Z', '2026-10-27T10:00:00Z');
+  const ongoing = booking(5, '2026-11-03T08:30:00Z', '2026-11-03T09:30:00Z');
+  const justEnded = booking(6, '2026-11-03T08:00:00Z', '2026-11-03T09:00:00Z');
 
   it('puts the bookings to come first, the closest first', () => {
     expect(splitByTime([tomorrow, yesterday, later], now).upcoming.map((b) => b.id)).toEqual([3, 2]);
@@ -30,6 +32,12 @@ describe('splitByTime', () => {
 
   it('lists the past bookings, the most recent first', () => {
     expect(splitByTime([lastWeek, tomorrow, yesterday], now).past.map((b) => b.id)).toEqual([1, 4]);
+  });
+
+  it('keeps an ongoing booking to come until its end', () => {
+    const { upcoming, past } = splitByTime([tomorrow, ongoing, justEnded, yesterday], now);
+    expect(upcoming.map((b) => b.id)).toEqual([5, 2]);
+    expect(past.map((b) => b.id)).toEqual([6, 1]);
   });
 });
 

@@ -1,4 +1,4 @@
-import type { Booking, BookingRequest, Equipment, Member, Room } from './types';
+import type { Booking, BookingRequest, Equipment, Member, Room, WaitlistEntry } from './types';
 
 const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 
@@ -78,3 +78,16 @@ export const createBooking = (memberId: number, booking: BookingRequest) =>
 
 export const cancelBooking = (memberId: number, bookingId: number) =>
   request<Booking>(`/bookings/${bookingId}`, { method: 'DELETE', memberId });
+
+export const getMemberWaitlist = (memberId: number) => request<WaitlistEntry[]>(`/waitlist?memberId=${memberId}`);
+
+/** Inscrit le membre sur la liste d'attente d'un créneau déjà pris ; même demande qu'une réservation. */
+export const joinWaitlist = (memberId: number, slot: BookingRequest) =>
+  request<WaitlistEntry>('/waitlist', { method: 'POST', body: slot, memberId });
+
+/** Confirme le créneau libéré : rend la réservation créée. */
+export const confirmWaitlistOffer = (memberId: number, entryId: number) =>
+  request<Booking>(`/waitlist/${entryId}/confirm`, { method: 'POST', memberId });
+
+export const leaveWaitlist = (memberId: number, entryId: number) =>
+  request<null>(`/waitlist/${entryId}`, { method: 'DELETE', memberId });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCancellable, splitByTime } from './bookings';
+import { isCancellable, parseCancelLink, splitByTime } from './bookings';
 import type { Booking } from './types';
 
 const now = new Date('2026-11-03T09:00:00Z');
@@ -43,5 +43,19 @@ describe('isCancellable', () => {
     expect(isCancellable(booking(1, '2026-11-03T10:00:00Z', '2026-11-03T11:00:00Z', '2026-11-02T10:00:00Z'), now)).toBe(
       false,
     );
+  });
+});
+
+describe('parseCancelLink', () => {
+  it('reads the member and the booking of the reminder link', () => {
+    expect(parseCancelLink({ member: '2', cancel: '42' })).toEqual({ memberId: 2, bookingId: 42 });
+  });
+
+  it('ignores a missing, repeated or invalid parameter', () => {
+    expect(parseCancelLink({})).toBeNull();
+    expect(parseCancelLink({ cancel: '42' })).toBeNull();
+    expect(parseCancelLink({ member: ['1', '2'], cancel: '42' })).toBeNull();
+    expect(parseCancelLink({ member: '0', cancel: '42' })).toBeNull();
+    expect(parseCancelLink({ member: '1', cancel: '4x' })).toBeNull();
   });
 });

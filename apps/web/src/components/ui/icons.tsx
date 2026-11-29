@@ -118,3 +118,10 @@ export const AccessibleIcon = (props: IconProps) => (
     <path d="M6 8.5l6 1 6-1M12 9.5v5l-3.5 7M12 14.5l3.5 7" />
   </Icon>
 );
+
+export const CalendarPlusIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M21 12V6.5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7" />
+    <path d="M3 9.5h18M8 2.5v4M16 2.5v4M19 15.5v6M16 18.5h6" />
+  </Icon>
+);

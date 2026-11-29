@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { cancelBooking, getMemberBookings } from '@/lib/api';
 import { isCancellable, splitByTime } from '@/lib/bookings';
+import { downloadIcs } from '@/lib/calendar';
 import { messageFor } from '@/lib/error-messages';
 import { formatDay, formatMinutes, parisDateTime } from '@/lib/paris-time';
 import type { Booking, Member } from '@/lib/types';
@@ -15,7 +16,7 @@ import { Button, buttonClasses } from '../ui/button';
 import { Card } from '../ui/card';
 import { Dialog } from '../ui/dialog';
 import { EmptyState, ErrorState, LoadingLabel, Skeleton } from '../ui/feedback';
-import { CalendarIcon, ClockIcon, UsersIcon } from '../ui/icons';
+import { CalendarIcon, CalendarPlusIcon, ClockIcon, UsersIcon } from '../ui/icons';
 import { TabPanel, Tabs } from '../ui/tabs';
 import { useToast } from '../ui/toast';
 
@@ -214,10 +215,18 @@ function BookingItem({
                 ` · ${booking.attendees > 1 ? `${booking.attendees} participants` : '1 participant'}`}
             </p>
           </div>
-          {cancellable && (
-            <Button variant="secondary" size="sm" onClick={onCancel} className="self-start sm:self-center">
-              Annuler<span className="sr-only"> la réservation « {booking.title} »</span>
-            </Button>
+          {!cancelled && (
+            <div className="flex flex-wrap gap-2 self-start sm:self-center">
+              <Button variant="ghost" size="sm" onClick={() => downloadIcs(booking)}>
+                <CalendarPlusIcon />
+                Ajouter à mon agenda<span className="sr-only"> : « {booking.title} »</span>
+              </Button>
+              {cancellable && (
+                <Button variant="secondary" size="sm" onClick={onCancel}>
+                  Annuler<span className="sr-only"> la réservation « {booking.title} »</span>
+                </Button>
+              )}
+            </div>
           )}
         </div>
       </Card>

@@ -38,14 +38,15 @@ make dev         # Postgres, API et interface, rechargés à chaud ; make up les
 | Interface | http://localhost:3030 |
 | API       | http://localhost:4030 |
 | Postgres  | localhost:5435        |
+| Mailpit   | http://localhost:8025 |
 
-Les ports se changent dans `.env` (`WEB_PORT`, `API_PORT`, `POSTGRES_PORT`).
+Les ports se changent dans `.env` (`WEB_PORT`, `API_PORT`, `POSTGRES_PORT`, `MAILPIT_PORT`).
 
 ## Structure
 
 ```
 docs/reglement.md         règlement intérieur de La Verrière
-docker-compose.yml        environnement de développement : db, api, web, install, migrate, seed, db-test, api-test
+docker-compose.yml        environnement de développement : db, api, web, mailpit, install, migrate, seed, db-test, api-test
 apps/
   api/                    API NestJS (Dockerfile : étapes dev et run)
     migrations/           migrations SQL, appliquées dans l'ordre par make db-migrate
@@ -53,6 +54,7 @@ apps/
       rooms/              salles : GET /api/rooms?capacity=&equipment=, GET /api/rooms/:id
       members/            membres : GET /api/members
       bookings/           réservations : règles, GET /api/bookings?date= ou ?memberId=, POST, DELETE /:id
+      reminders/          rappel par e-mail la veille à 18h00 : regroupement, contenu, envoi SMTP, planificateur
       shared/             heure de Paris, erreurs de l'API, horloge
       scripts/            migrate.ts, seed.ts
       testing/            dépôts en mémoire, application de test, préparation de la base de test
@@ -100,6 +102,19 @@ Toutes les commandes passent par le Makefile, qui lance `docker compose`.
 - `make test-db` : les dépôts Postgres (`*.int.test.ts`, `apps/api/vitest.int.config.ts`) contre `reservations_test`,
   une base jetable (service `db-test`, en mémoire) : elle repart d'un schéma vide, reçoit toutes les migrations, puis
   disparaît après les tests.
+
+## Rappels par e-mail
+
+Chaque jour à 18h00 (heure de Paris), l'API envoie à chaque membre qui a des réservations le lendemain un seul e-mail
+qui les récapitule : salle, horaires, titre, et un lien vers « Mes réservations » pour annuler. Les réservations
+annulées n'y figurent pas. L'heure suit l'horloge de l'API (`FAKE_NOW`) ; une API arrêtée à 18h00 n'envoie pas les
+rappels de ce jour-là (pas de rattrapage, pour ne jamais envoyer deux fois).
+
+En développement, les e-mails partent vers [Mailpit](https://mailpit.axllent.org/), démarré par `make up` et
+`make dev` : ils se lisent sur http://localhost:8025. L'envoi se configure dans `.env` par les variables `SMTP_*`,
+documentées dans `.env.example` ; `SMTP_HOST` vide désactive les rappels. Pour voir un envoi tout de suite :
+`FAKE_NOW` quelques minutes avant 18h00 (par exemple `2026-11-05T17:58:00+01:00`), `make down`, `make db-seed`,
+`make up`.
 
 ## Horloge réglable
 

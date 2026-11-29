@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ApiError, getDayPlanning, getRoom } from '@/lib/api';
 import { messageFor } from '@/lib/error-messages';
 import { formatDay, formatMinutes, parisDateTime } from '@/lib/paris-time';
+import { hourlyRateLabel } from '@/lib/pricing';
 import { floorLabel, seatsLabel } from '@/lib/rooms';
 import { agenda, CLOSING_TIME, prefillFor, type Span, spanOn, STEP_MINUTES } from '@/lib/schedule';
 import type { Booking, Room } from '@/lib/types';
@@ -17,7 +18,7 @@ import { DateNav } from '../planning/date-nav';
 import { Button, buttonClasses } from '../ui/button';
 import { Card } from '../ui/card';
 import { EmptyState, ErrorState, LoadingLabel, Skeleton } from '../ui/feedback';
-import { ChevronLeftIcon, LayersIcon, UsersIcon } from '../ui/icons';
+import { ChevronLeftIcon, LayersIcon, TagIcon, UsersIcon } from '../ui/icons';
 import { RoomTile } from './room-card';
 
 export function RoomDetail({ roomId, date, today }: { roomId: number; date: string; today: string }) {
@@ -97,6 +98,11 @@ function RoomDay({ room, date, today }: { room: Room; date: string; today: strin
                 <dt className="sr-only">Étage</dt>
                 <LayersIcon />
                 <dd>{floorLabel(room.floor)}</dd>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <dt className="sr-only">Tarif</dt>
+                <TagIcon />
+                <dd>{hourlyRateLabel(room.hourlyRate)}</dd>
               </div>
             </dl>
             <EquipmentList equipment={room.equipment} />

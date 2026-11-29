@@ -4,6 +4,7 @@ import { type FormEvent, useState } from 'react';
 import { ApiError, createBooking } from '@/lib/api';
 import { messageFor } from '@/lib/error-messages';
 import { formatDay, formatMinutes, parisInstant, todayInParis } from '@/lib/paris-time';
+import { bookingCost, formatPrice } from '@/lib/pricing';
 import { seatsLabel } from '@/lib/rooms';
 import { CLOSING_TIME, DEFAULT_DURATION, OPENING_TIME, STEP_MINUTES, timeOptions } from '@/lib/schedule';
 import type { Booking, Room } from '@/lib/types';
@@ -149,6 +150,8 @@ function BookingForm({
   }
 
   const endHint = end > start ? `Durée : ${durationLabel(end - start)}` : undefined;
+  // Affiché avant la confirmation, dès qu'une salle et un créneau valide sont choisis.
+  const cost = room && end > start ? bookingCost(room.hourlyRate, end - start) : null;
   const attendeesHint = room ? `Facultatif · jusqu’à ${seatsLabel(room.capacity)}` : 'Facultatif';
 
   return (
@@ -213,6 +216,14 @@ function BookingForm({
           </Select>
         </Field>
       </div>
+
+      <p aria-live="polite" className="-mt-1 text-sm text-ink-muted">
+        {cost !== null && (
+          <>
+            Coût estimé : <span className="font-semibold text-ink">{formatPrice(cost)} HT</span>
+          </>
+        )}
+      </p>
 
       <Field id="booking-title" label="Titre" error={errors.title}>
         <Input

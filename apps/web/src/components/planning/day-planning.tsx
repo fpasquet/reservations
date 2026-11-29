@@ -8,13 +8,16 @@ import { formatDay, parisDateTime } from '@/lib/paris-time';
 import { CLOSING_TIME, DEFAULT_DURATION, firstBookableStart } from '@/lib/schedule';
 import { useNow } from '@/lib/use-now';
 import { useResource } from '@/lib/use-resource';
+import { planningHref } from '@/lib/week';
 import { type BookingDraft, BookingDialog } from '../booking-dialog';
 import { Button } from '../ui/button';
 import { EmptyState, ErrorState, LoadingLabel, Skeleton } from '../ui/feedback';
 import { CalendarIcon, PlusIcon } from '../ui/icons';
 import { DateNav } from './date-nav';
 import { PlanningGrid } from './planning-grid';
+import { ViewSwitch } from './view-switch';
 
+/** Affiche la vue Jour du planning : la grille des réservations par salle pour la date donnée, avec la navigation entre les jours, le sélecteur Jour / Semaine et la réservation d'une salle. */
 export function DayPlanning({ date, today }: { date: string; today: string }) {
   const router = useRouter();
   const rooms = useResource('rooms', () => getRooms());
@@ -26,7 +29,7 @@ export function DayPlanning({ date, today }: { date: string; today: string }) {
   const now = date < current.date ? CLOSING_TIME : isToday ? current.minutes : null;
 
   function navigate(next: string) {
-    router.push(next === today ? '/' : `/?date=${next}`, { scroll: false });
+    router.push(planningHref('day', next, today), { scroll: false });
   }
 
   function openBlankDraft() {
@@ -48,10 +51,16 @@ export function DayPlanning({ date, today }: { date: string; today: string }) {
           <h1 className="text-2xl font-semibold tracking-tight">Planning</h1>
           <p className="mt-1 text-ink-muted first-letter:uppercase">{formatDay(date, today)}</p>
         </div>
-        <Button onClick={openBlankDraft} disabled={rooms.status !== 'ready'}>
-          <PlusIcon />
-          Réserver une salle
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <ViewSwitch
+            view="day"
+            hrefs={{ day: planningHref('day', date, today), week: planningHref('week', date, today) }}
+          />
+          <Button onClick={openBlankDraft} disabled={rooms.status !== 'ready'}>
+            <PlusIcon />
+            Réserver une salle
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

@@ -6,8 +6,10 @@ import { MAILER, type Mailer } from './mailer.js';
 import { reminderEmail } from './reminder-email.js';
 import { remindersByMember } from './reminder-rules.js';
 
+/** L'adresse publique de l'interface web (`APP_URL`), base des liens des e-mails. */
 export const APP_URL = Symbol('APP_URL');
 
+/** Les rappels par e-mail des réservations d'une journée, un e-mail par membre. */
 @Injectable()
 export class RemindersService {
   private readonly logger = new Logger(RemindersService.name);

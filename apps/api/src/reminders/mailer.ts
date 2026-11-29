@@ -41,6 +41,7 @@ export function smtpConfigFromEnv(env: NodeJS.ProcessEnv = process.env): SmtpCon
   };
 }
 
+/** L'envoi des e-mails par un serveur SMTP (Mailpit en développement). */
 export class SmtpMailer implements Mailer {
   private readonly transport: Transporter;
 
@@ -53,6 +54,7 @@ export class SmtpMailer implements Mailer {
     });
   }
 
+  /** Envoie le message au destinataire, avec l'expéditeur de la configuration (`SMTP_FROM`). */
   async send(message: EmailMessage): Promise<void> {
     await this.transport.sendMail({ from: this.config.from, ...message });
   }

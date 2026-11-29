@@ -31,6 +31,25 @@ describe('splitByTime', () => {
   it('lists the past bookings, the most recent first', () => {
     expect(splitByTime([lastWeek, tomorrow, yesterday], now).past.map((b) => b.id)).toEqual([1, 4]);
   });
+
+  it('keeps a booking in progress among the bookings to come, first', () => {
+    const inProgress = booking(5, '2026-11-03T08:30:00Z', '2026-11-03T09:30:00Z');
+    const { upcoming, past } = splitByTime([tomorrow, inProgress, later], now);
+    expect(upcoming.map((b) => b.id)).toEqual([5, 3, 2]);
+    expect(past).toEqual([]);
+  });
+
+  it('keeps a booking starting right now among the bookings to come', () => {
+    const startingNow = booking(6, '2026-11-03T09:00:00Z', '2026-11-03T10:00:00Z');
+    expect(splitByTime([startingNow], now).upcoming.map((b) => b.id)).toEqual([6]);
+  });
+
+  it('puts a booking ending right now among the past bookings', () => {
+    const endingNow = booking(7, '2026-11-03T08:00:00Z', '2026-11-03T09:00:00Z');
+    const { upcoming, past } = splitByTime([endingNow], now);
+    expect(upcoming).toEqual([]);
+    expect(past.map((b) => b.id)).toEqual([7]);
+  });
 });
 
 describe('isCancellable', () => {

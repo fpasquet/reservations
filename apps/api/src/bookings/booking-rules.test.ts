@@ -91,6 +91,7 @@ const room: Room = {
   equipment: [],
   color: '#5b8a72',
   description: '',
+  hourlyRate: 2200,
 };
 
 describe('checkCapacity', () => {

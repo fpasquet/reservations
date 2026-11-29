@@ -13,6 +13,8 @@ export interface Room {
   /** Couleur de la vignette, #rrggbb. */
   color: string;
   description: string;
+  /** Tarif horaire hors taxes, en centimes. */
+  hourlyRate: number;
 }
 
 export interface RoomFilters {

@@ -105,6 +105,23 @@ describe('bookings', () => {
       expect((response.body as { room: { id: number } }[]).map((booking) => booking.room.id)).toEqual([3]);
     });
 
+    it('leaves cancelled bookings out of the planning of a day and of a room', async () => {
+      const cancelled = await book();
+      await api.http.delete(`/bookings/${(cancelled.body as { id: number }).id}`).set('X-Member-Id', '1');
+      const replacement = await book({}, '2');
+      const ids = (response: { body: unknown }) => (response.body as { id: number }[]).map((booking) => booking.id);
+      const replacementId = (replacement.body as { id: number }).id;
+      expect(ids(await api.http.get(`/bookings?date=${tuesday}`))).toEqual([replacementId]);
+      expect(ids(await api.http.get(`/bookings?date=${tuesday}&roomId=1`))).toEqual([replacementId]);
+    });
+
+    it('keeps the cancelled bookings of a member', async () => {
+      const created = await book();
+      await api.http.delete(`/bookings/${(created.body as { id: number }).id}`).set('X-Member-Id', '1');
+      const response = await api.http.get('/bookings?memberId=1');
+      expect(response.body).toMatchObject([{ cancelledAt: '2026-11-02T08:10:00.000Z' }]);
+    });
+
     it('gives the bookings of a member', async () => {
       await book();
       await book({ roomId: 3 }, '2');

@@ -1,9 +1,10 @@
 import Link from 'next/link';
+import { hourlyRateLabel } from '@/lib/pricing';
 import { floorLabel, seatsLabel } from '@/lib/rooms';
 import type { Room } from '@/lib/types';
 import { EquipmentList } from '../equipment';
 import { Card } from '../ui/card';
-import { LayersIcon, UsersIcon } from '../ui/icons';
+import { LayersIcon, TagIcon, UsersIcon } from '../ui/icons';
 
 /** Vignette colorée d'une salle, avec son initiale. */
 export function RoomTile({ room, className = 'h-24' }: { room: Room; className?: string }) {
@@ -40,6 +41,11 @@ export function RoomCard({ room }: { room: Room }) {
               <dt className="sr-only">Étage</dt>
               <LayersIcon />
               <dd>{floorLabel(room.floor)}</dd>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <dt className="sr-only">Tarif</dt>
+              <TagIcon />
+              <dd>{hourlyRateLabel(room.hourlyRate)}</dd>
             </div>
           </dl>
           <div className="mt-auto">

@@ -12,11 +12,12 @@ interface RoomRow {
   equipment: Equipment[];
   color: string;
   description: string;
+  hourly_rate: number;
 }
 
-const COLUMNS = 'id, name, floor, capacity, equipment, color, description';
+const COLUMNS = 'id, name, floor, capacity, equipment, color, description, hourly_rate';
 
-const toRoom = (row: RoomRow): Room => ({ ...row });
+const toRoom = ({ hourly_rate, ...row }: RoomRow): Room => ({ ...row, hourlyRate: hourly_rate });
 
 @Injectable()
 export class PgRoomsRepository implements RoomsRepository {

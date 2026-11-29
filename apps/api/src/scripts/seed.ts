@@ -13,6 +13,8 @@ interface SeedRoom {
   equipment: Equipment[];
   color: string;
   description: string;
+  /** Tarif horaire HT en centimes (docs/reglement.md). */
+  hourlyRate: number;
 }
 
 const rooms: SeedRoom[] = [
@@ -22,6 +24,7 @@ const rooms: SeedRoom[] = [
     capacity: 14,
     equipment: ['screen', 'videoconference', 'whiteboard', 'step_free_access'],
     color: '#3f6fb0',
+    hourlyRate: 4000,
     description: 'Grande salle modulable côté rue, pour les ateliers, les formations et les meetups.',
   },
   {
@@ -30,6 +33,7 @@ const rooms: SeedRoom[] = [
     capacity: 2,
     equipment: ['videoconference', 'step_free_access'],
     color: '#c0703f',
+    hourlyRate: 800,
     description: 'Cabine insonorisée pour les appels et les visios à deux.',
   },
   {
@@ -38,6 +42,7 @@ const rooms: SeedRoom[] = [
     capacity: 2,
     equipment: ['videoconference', 'speakerphone', 'step_free_access'],
     color: '#d39a3a',
+    hourlyRate: 800,
     description: 'Cabine insonorisée, avec pieuvre pour les conférences téléphoniques.',
   },
   {
@@ -46,6 +51,7 @@ const rooms: SeedRoom[] = [
     capacity: 6,
     equipment: ['whiteboard'],
     color: '#8a6d4b',
+    hourlyRate: 1500,
     description: 'Au calme entre les rayonnages, pour écrire ou réfléchir à plusieurs.',
   },
   {
@@ -54,6 +60,7 @@ const rooms: SeedRoom[] = [
     capacity: 8,
     equipment: ['screen', 'whiteboard'],
     color: '#5b8a72',
+    hourlyRate: 2200,
     description: 'Lumineuse et pleine de plantes, la salle des réunions d’équipe.',
   },
   {
@@ -62,6 +69,7 @@ const rooms: SeedRoom[] = [
     capacity: 4,
     equipment: ['screen', 'videoconference', 'speakerphone'],
     color: '#2f8f9d',
+    hourlyRate: 2500,
     description: 'Traitée acoustiquement : caméra, micros et éclairage pour les visios et les enregistrements.',
   },
   {
@@ -70,6 +78,7 @@ const rooms: SeedRoom[] = [
     capacity: 4,
     equipment: ['screen', 'step_free_access'],
     color: '#b5546b',
+    hourlyRate: 1800,
     description: 'Canapés et écran, pour les rendez-vous clients et les points informels.',
   },
   {
@@ -78,6 +87,7 @@ const rooms: SeedRoom[] = [
     capacity: 20,
     equipment: ['screen', 'videoconference', 'speakerphone', 'step_free_access'],
     color: '#6b5ca5',
+    hourlyRate: 6000,
     description: 'Sous la verrière, pour les présentations, les événements et les petits-déjeuners des membres.',
   },
   {
@@ -86,6 +96,7 @@ const rooms: SeedRoom[] = [
     capacity: 10,
     equipment: ['screen', 'whiteboard', 'step_free_access'],
     color: '#c58b2a',
+    hourlyRate: 2000,
     description: 'Ouverte sur le patio, pour les ateliers et les déjeuners d’équipe aux beaux jours.',
   },
 ];
@@ -313,8 +324,8 @@ try {
   await client.query('truncate booking, member, room restart identity cascade');
   for (const room of rooms) {
     await client.query(
-      'insert into room (name, floor, capacity, equipment, color, description) values ($1, $2, $3, $4, $5, $6)',
-      [room.name, room.floor, room.capacity, room.equipment, room.color, room.description],
+      'insert into room (name, floor, capacity, equipment, color, description, hourly_rate) values ($1, $2, $3, $4, $5, $6, $7)',
+      [room.name, room.floor, room.capacity, room.equipment, room.color, room.description, room.hourlyRate],
     );
   }
   for (const member of members) {

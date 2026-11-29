@@ -80,6 +80,14 @@ describe('bookings', () => {
       });
     });
 
+    it('refuses a booking on a public holiday', async () => {
+      const armistice = '2026-11-11';
+      const response = await book({ startsAt: at(armistice, '10:00'), endsAt: at(armistice, '11:00') });
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({ code: 'CLOSED_DAY', field: 'startsAt' });
+      expect(api.bookings.bookings).toHaveLength(0);
+    });
+
     it('requires a known member and a known room', async () => {
       expect((await api.http.post('/bookings').send(bookingOf())).body).toMatchObject({ code: 'MISSING_MEMBER' });
       expect((await book({}, '42')).body).toMatchObject({ code: 'MEMBER_NOT_FOUND' });

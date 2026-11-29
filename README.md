@@ -53,6 +53,8 @@ apps/
       rooms/              salles : GET /api/rooms?capacity=&equipment=, GET /api/rooms/:id
       members/            membres : GET /api/members
       bookings/           réservations : règles, GET /api/bookings?date= ou ?memberId=, POST, DELETE /:id
+      closed-days/        jours de fermeture (jours fériés de calendrier.api.gouv.fr, relus une fois par jour) :
+                          GET /api/closed-days?from=&to=
       shared/             heure de Paris, erreurs de l'API, horloge
       scripts/            migrate.ts, seed.ts
       testing/            dépôts en mémoire, application de test, préparation de la base de test

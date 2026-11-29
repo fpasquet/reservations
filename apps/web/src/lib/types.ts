@@ -37,3 +37,9 @@ export interface BookingRequest {
   startsAt: string;
   endsAt: string;
 }
+
+/** Une journée où l'espace est fermé, et pourquoi (le nom du jour férié, par exemple). */
+export interface ClosedDay {
+  date: string;
+  reason: string;
+}

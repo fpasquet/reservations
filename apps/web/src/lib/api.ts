@@ -1,4 +1,4 @@
-import type { Booking, BookingRequest, Equipment, Member, Room } from './types';
+import type { Booking, BookingRequest, ClosedDay, Equipment, Member, Room } from './types';
 
 const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 
@@ -70,6 +70,10 @@ export function getDayPlanning(date: string, roomId?: number): Promise<Booking[]
   if (roomId !== undefined) query.set('roomId', String(roomId));
   return request<Booking[]>(`/bookings?${query.toString()}`);
 }
+
+/** Les jours de fermeture entre ces deux dates (YYYY-MM-DD) incluses. */
+export const getClosedDays = (from: string, to: string) =>
+  request<ClosedDay[]>(`/closed-days?${new URLSearchParams({ from, to }).toString()}`);
 
 export const getMemberBookings = (memberId: number) => request<Booking[]>(`/bookings?memberId=${memberId}`);
 

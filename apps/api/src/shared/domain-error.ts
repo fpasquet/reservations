@@ -17,7 +17,14 @@ export type ErrorCode =
   | 'ROOM_ALREADY_BOOKED'
   | 'NOT_YOUR_BOOKING'
   | 'ALREADY_STARTED'
-  | 'ALREADY_CANCELLED';
+  | 'ALREADY_CANCELLED'
+  | 'SLOT_ON_HOLD'
+  | 'SLOT_AVAILABLE'
+  | 'ALREADY_ON_WAITLIST'
+  | 'WAITLIST_ENTRY_NOT_FOUND'
+  | 'NOT_YOUR_WAITLIST_ENTRY'
+  | 'NO_PENDING_OFFER'
+  | 'WAITLIST_ENTRY_CLOSED';
 
 const STATUS: Partial<Record<ErrorCode, number>> = {
   ROOM_NOT_FOUND: 404,
@@ -26,6 +33,13 @@ const STATUS: Partial<Record<ErrorCode, number>> = {
   NOT_YOUR_BOOKING: 403,
   ROOM_ALREADY_BOOKED: 409,
   ALREADY_CANCELLED: 409,
+  SLOT_ON_HOLD: 409,
+  SLOT_AVAILABLE: 409,
+  ALREADY_ON_WAITLIST: 409,
+  WAITLIST_ENTRY_NOT_FOUND: 404,
+  NOT_YOUR_WAITLIST_ENTRY: 403,
+  NO_PENDING_OFFER: 409,
+  WAITLIST_ENTRY_CLOSED: 409,
 };
 
 /** Une règle métier refuse la demande ; `field` désigne le champ en cause, s'il y en a un. */

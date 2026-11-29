@@ -119,6 +119,7 @@ export const AccessibleIcon = (props: IconProps) => (
   </Icon>
 );
 
+/** Icône d'un calendrier avec un signe plus, pour « Ajouter à mon agenda ». */
 export const CalendarPlusIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M21 12V6.5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7" />

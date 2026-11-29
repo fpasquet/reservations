@@ -18,6 +18,7 @@ import { EmptyState, ErrorState, LoadingLabel, Skeleton } from '../ui/feedback';
 import { CalendarIcon, ClockIcon, UsersIcon } from '../ui/icons';
 import { TabPanel, Tabs } from '../ui/tabs';
 import { useToast } from '../ui/toast';
+import { WaitlistSection } from './waitlist-section';
 
 type TabId = 'upcoming' | 'past';
 
@@ -54,7 +55,7 @@ function Page({ children }: { children: ReactNode }) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Mes réservations</h1>
-          <p className="mt-1 text-ink-muted">Vos créneaux à venir et votre historique.</p>
+          <p className="mt-1 text-ink-muted">Vos créneaux à venir, votre liste d’attente et votre historique.</p>
         </div>
         <Link href="/" className={buttonClasses({ variant: 'secondary' })}>
           <CalendarIcon />
@@ -103,6 +104,7 @@ function MemberBookings({ member }: { member: Member }) {
 
   return (
     <Page>
+      <WaitlistSection member={member} onBooked={bookings.reload} />
       <div>
         <Tabs
           idPrefix="my-bookings"

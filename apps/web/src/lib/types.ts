@@ -37,3 +37,18 @@ export interface BookingRequest {
   startsAt: string;
   endsAt: string;
 }
+
+/** Inscription sur un créneau déjà pris : `offered` quand le créneau s'est libéré et attend la confirmation du membre. */
+export interface WaitlistEntry {
+  id: number;
+  room: { id: number; name: string };
+  member: { id: number; fullName: string };
+  title: string;
+  attendees: number | null;
+  startsAt: string;
+  endsAt: string;
+  createdAt: string;
+  status: 'waiting' | 'offered' | 'confirmed' | 'expired' | 'withdrawn';
+  offerExpiresAt: string | null;
+  bookingId: number | null;
+}

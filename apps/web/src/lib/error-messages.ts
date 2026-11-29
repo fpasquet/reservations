@@ -22,6 +22,13 @@ const MESSAGES: Record<string, string> = {
   NOT_YOUR_BOOKING: 'Seule la personne qui a réservé peut annuler.',
   ALREADY_STARTED: 'Cette réservation a déjà commencé, elle ne peut plus être annulée.',
   ALREADY_CANCELLED: 'Cette réservation est déjà annulée.',
+  SLOT_ON_HOLD: 'Ce créneau vient de se libérer et il est retenu pour un membre de la liste d’attente.',
+  SLOT_AVAILABLE: 'Ce créneau est libre : réservez-le directement.',
+  ALREADY_ON_WAITLIST: 'Vous êtes déjà sur la liste d’attente de ce créneau.',
+  WAITLIST_ENTRY_NOT_FOUND: 'Cette inscription n’existe pas ou plus.',
+  NOT_YOUR_WAITLIST_ENTRY: 'Seule la personne inscrite peut le faire.',
+  NO_PENDING_OFFER: 'Le délai de confirmation est passé : le créneau a été proposé à la personne suivante.',
+  WAITLIST_ENTRY_CLOSED: 'Cette inscription est déjà close.',
 };
 
 const FIELD_MESSAGES: Record<string, string> = {

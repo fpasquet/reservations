@@ -6,9 +6,11 @@ export DEV_GID := $(shell id -g)
 # Outils (tests, lint, types, format, build) dans le conteneur de l'API, sans démarrer la base.
 TOOL := $(COMPOSE) run --rm --no-deps api
 # Points de montage des volumes de dépendances : créés par l'utilisateur, sinon Docker les crée en root.
-MOUNTS := node_modules apps/api/node_modules apps/web/node_modules
+MOUNTS := node_modules apps/api/node_modules apps/web/node_modules apps/e2e/node_modules
+# Point de montage du .next en mémoire de web-e2e (make e2e).
+E2E_MOUNTS := apps/web/.next
 
-.PHONY: help install up down dev logs db-migrate db-seed db-reset test test-db lint typecheck build format check pnpm sh clean mounts
+.PHONY: help install up down dev logs db-migrate db-seed db-reset test test-db e2e lint typecheck build format check pnpm sh clean mounts
 .DEFAULT_GOAL := help
 
 help: ## Liste les commandes
@@ -54,6 +56,11 @@ test: mounts ## Tests unitaires (Vitest), sans base de données
 test-db: mounts ## Tests d'intégration de l'API (*.int.test.ts) contre une base Postgres jetable
 	@status=0; $(COMPOSE) run --rm api-test || status=$$?; \
 	  $(COMPOSE) --profile test rm -sf db-test >/dev/null 2>&1; exit $$status
+
+e2e: mounts ## Tests de bout en bout (Playwright) sur une pile jetable à l'heure de FAKE_NOW : make e2e args="--grep annuler"
+	@mkdir -p $(E2E_MOUNTS)
+	@status=0; $(COMPOSE) run --rm e2e $(args) || status=$$?; \
+	  $(COMPOSE) --profile e2e rm -sf db-e2e api-e2e web-e2e >/dev/null 2>&1; exit $$status
 
 lint: mounts ## Analyse le code (ESLint), sans avertissement toléré
 	$(TOOL) pnpm lint

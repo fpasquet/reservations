@@ -1,5 +1,5 @@
 # Environnement de développement complet : Postgres, API et interface tournent ici, derrière le Makefile (make help).
-# Sur un clone neuf : make install, make db-migrate, make db-seed, make dev.
+# Sur un clone neuf : make install, make db-migrate, make db-seed, make dev. Tests de bout en bout : make e2e.
 name: reservations
 
 # Les services Node partagent l'image de développement : sources montées, dépendances et store de pnpm dans des volumes
@@ -14,6 +14,7 @@ x-node: &node
     - node_modules:/repo/node_modules
     - api-node_modules:/repo/apps/api/node_modules
     - web-node_modules:/repo/apps/web/node_modules
+    - e2e-node_modules:/repo/apps/e2e/node_modules
 
 x-db-env: &db-env
   POSTGRES_USER: reservations
@@ -136,8 +137,106 @@ services:
       db-test: { condition: service_healthy }
     profiles: [test]
 
+  # Pile des tests de bout en bout (make e2e) : base jetable, API et interface à elles, sans port sur la machine, à
+  # côté de celle de développement. L'heure est fixe (FAKE_NOW) : les tests ne dépendent pas de l'heure réelle.
+  db-e2e:
+    image: postgres:16.13-alpine
+    environment:
+      <<: *db-env
+      POSTGRES_DB: reservations_e2e
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U reservations -d reservations_e2e']
+      interval: 1s
+      timeout: 3s
+      retries: 30
+    profiles: [e2e]
+
+  api-e2e:
+    <<: *node
+    environment:
+      HOME: /tmp
+      DATABASE_URL: &e2e-database-url postgresql://reservations:reservations@db-e2e:5432/reservations_e2e
+      PORT: 4030
+      APP_URL: http://web-e2e:3030
+      FAKE_NOW: &e2e-now '2030-03-12T09:30:00+01:00'
+    command:
+      [
+        'sh',
+        '-c',
+        'export FAKE_NOW_SINCE="$$(date +%s)"; pnpm --filter @reservations/api db:migrate && cd apps/api && exec pnpm exec tsx src/main.ts',
+      ]
+    depends_on:
+      install: { condition: service_completed_successfully }
+      db-e2e: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -Y off -qO- http://127.0.0.1:4030/api/health || exit 1']
+      interval: 2s
+      retries: 90
+    profiles: [e2e]
+
+  # L'interface construite (next build) puis servie : pas de compilation à la volée pendant les tests. Son dossier
+  # .next est en mémoire, pour ne pas toucher à celui du service web.
+  web-e2e:
+    <<: *node
+    build: { context: ., dockerfile: apps/web/Dockerfile, target: dev }
+    image: reservations-web-dev
+    environment:
+      HOME: /tmp
+      NEXT_TELEMETRY_DISABLED: 1
+      API_URL: http://api-e2e:4030
+      FAKE_NOW: *e2e-now
+    tmpfs: ['/repo/apps/web/.next:mode=1777']
+    command:
+      [
+        'sh',
+        '-c',
+        'export FAKE_NOW_SINCE="$$(date +%s)"; pnpm --filter @reservations/web build && exec pnpm --filter @reservations/web start --hostname 0.0.0.0',
+      ]
+    depends_on:
+      install: { condition: service_completed_successfully }
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -Y off -qO- http://127.0.0.1:3030/ || exit 1']
+      interval: 3s
+      retries: 30
+      start_period: 5m
+      start_interval: 3s
+    profiles: [e2e]
+
+  # make e2e : Playwright, dans l'image officielle (navigateurs compris) de la version de apps/e2e/package.json.
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.65.1-noble
+    user: '${DEV_UID:-1000}:${DEV_GID:-1000}'
+    working_dir: /repo/apps/e2e
+    volumes:
+      - .:/repo
+      - node_modules:/repo/node_modules
+      - e2e-node_modules:/repo/apps/e2e/node_modules
+    # Chromium manque de mémoire partagée avec les 64 Mo par défaut de Docker.
+    ipc: host
+    environment:
+      HOME: /tmp
+      CI: ${CI:-}
+      DATABASE_URL: *e2e-database-url
+      WEB_URL: http://web-e2e:3030
+      FAKE_NOW: *e2e-now
+      # Le navigateur ne parle qu'aux services de Compose : jamais par un proxy que Docker injecterait (le no_proxy
+      # de Docker liste des adresses, que Chromium ne compare pas aux noms des services).
+      HTTP_PROXY: ''
+      http_proxy: ''
+      HTTPS_PROXY: ''
+      https_proxy: ''
+    entrypoint: ['node_modules/.bin/playwright', 'test']
+    depends_on:
+      install: { condition: service_completed_successfully }
+      db-e2e: { condition: service_healthy }
+      api-e2e: { condition: service_healthy }
+      web-e2e: { condition: service_healthy }
+    profiles: [e2e]
+
 volumes:
   postgres-data:
   node_modules:
   api-node_modules:
   web-node_modules:
+  e2e-node_modules:

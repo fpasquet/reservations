@@ -17,7 +17,7 @@ FROM deps AS dev
 # Le store de pnpm vit dans le volume des node_modules : même système de fichiers, donc des liens durs, et rien dans le
 # dépôt (pnpm crée sinon un .pnpm-store à la racine du projet).
 ENV npm_config_store_dir=/repo/node_modules/.pnpm-store
-RUN mkdir -p node_modules apps/api/node_modules apps/web/node_modules && chmod -R a+rwX /repo
+RUN mkdir -p node_modules apps/api/node_modules apps/web/node_modules apps/e2e/node_modules && chmod -R a+rwX /repo
 EXPOSE 4030
 CMD ["pnpm", "--filter", "@reservations/api", "dev"]
 

@@ -137,7 +137,13 @@ function BookingForm({
       });
       onBooked(booking);
     } catch (error) {
-      const field = error instanceof ApiError && error.field ? API_FIELDS[error.field] : undefined;
+      // Un jour de fermeture concerne la date choisie, pas l'heure de début.
+      const field =
+        error instanceof ApiError && error.code === 'CLOSED_DAY'
+          ? 'date'
+          : error instanceof ApiError && error.field
+            ? API_FIELDS[error.field]
+            : undefined;
       if (field && !(error instanceof ApiError && error.code === 'ROOM_ALREADY_BOOKED')) {
         setErrors({ [field]: messageFor(error) });
       } else {

@@ -2,7 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { getDayPlanning, getRooms } from '@/lib/api';
+import { getClosedDays, getDayPlanning, getRooms } from '@/lib/api';
+import { closedDayLabel } from '@/lib/closed-days';
 import { messageFor } from '@/lib/error-messages';
 import { formatDay, parisDateTime } from '@/lib/paris-time';
 import { CLOSING_TIME, DEFAULT_DURATION, firstBookableStart } from '@/lib/schedule';
@@ -19,6 +20,7 @@ export function DayPlanning({ date, today }: { date: string; today: string }) {
   const router = useRouter();
   const rooms = useResource('rooms', () => getRooms());
   const bookings = useResource(`planning:${date}`, () => getDayPlanning(date));
+  const closedDays = useResource(`closed-days:${date}`, () => getClosedDays(date, date));
   const current = parisDateTime(useNow());
   const [draft, setDraft] = useState<BookingDraft | null>(null);
 
@@ -39,7 +41,9 @@ export function DayPlanning({ date, today }: { date: string; today: string }) {
     });
   }
 
-  const error = rooms.status === 'error' ? rooms.error : bookings.error;
+  const error =
+    rooms.status === 'error' ? rooms.error : bookings.status === 'error' ? bookings.error : closedDays.error;
+  const closure = closedDays.data?.[0];
 
   return (
     <div className="flex flex-col gap-5">
@@ -65,10 +69,17 @@ export function DayPlanning({ date, today }: { date: string; today: string }) {
           onRetry={() => {
             rooms.reload();
             bookings.reload();
+            closedDays.reload();
           }}
         />
-      ) : rooms.status !== 'ready' || bookings.status !== 'ready' ? (
+      ) : rooms.status !== 'ready' || bookings.status !== 'ready' || closedDays.status !== 'ready' ? (
         <PlanningSkeleton />
+      ) : closure ? (
+        <EmptyState
+          icon={<CalendarIcon className="size-6" />}
+          title={closedDayLabel(closure)}
+          description="L’espace est fermé ce jour-là : aucune réservation n’est possible."
+        />
       ) : rooms.data.length === 0 ? (
         <EmptyState
           icon={<CalendarIcon className="size-6" />}

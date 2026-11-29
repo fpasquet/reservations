@@ -23,6 +23,7 @@ async function getWeekPlanning(days: string[]): Promise<Booking[]> {
   return [...new Map(lists.flat().map((booking) => [booking.id, booking])).values()];
 }
 
+/** Affiche la vue Semaine du planning : une ligne par salle, une colonne par jour du lundi au vendredi, avec le taux d'occupation de chaque case ; un clic sur une case ouvre le planning de ce jour. */
 export function WeekPlanning({ date, today }: { date: string; today: string }) {
   const router = useRouter();
   const days = weekDays(date);

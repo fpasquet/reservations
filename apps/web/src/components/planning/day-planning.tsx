@@ -17,6 +17,7 @@ import { DateNav } from './date-nav';
 import { PlanningGrid } from './planning-grid';
 import { ViewSwitch } from './view-switch';
 
+/** Affiche la vue Jour du planning : la grille des réservations par salle pour la date donnée, avec la navigation entre les jours, le sélecteur Jour / Semaine et la réservation d'une salle. */
 export function DayPlanning({ date, today }: { date: string; today: string }) {
   const router = useRouter();
   const rooms = useResource('rooms', () => getRooms());

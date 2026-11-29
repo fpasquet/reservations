@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type pg from 'pg';
 import { DATABASE } from '../database.js';
+import { DomainError } from '../shared/domain-error.js';
 import type { Booking, NewBooking } from './booking.js';
 import type { BookingsRepository } from './bookings.repository.js';
 
@@ -24,6 +25,16 @@ const SELECT = `
   from booking b
   join room r on r.id = b.room_id
   join member m on m.id = b.member_id`;
+
+// Contrainte d'exclusion de la migration 0002 : deux réservations non annulées d'une salle ne se chevauchent pas.
+const NO_OVERLAP = 'booking_room_no_overlap';
+
+const isOverlap = (error: unknown): boolean =>
+  error instanceof Error &&
+  'code' in error &&
+  error.code === '23P01' &&
+  'constraint' in error &&
+  error.constraint === NO_OVERLAP;
 
 const toBooking = (row: BookingRow): Booking => ({
   id: row.id,
@@ -64,12 +75,24 @@ export class PgBookingsRepository implements BookingsRepository {
   }
 
   async create(booking: NewBooking): Promise<Booking> {
-    const { rows } = await this.db.query<{ id: number }>(
-      `insert into booking (room_id, member_id, title, attendees, starts_at, ends_at)
-       values ($1, $2, $3, $4, $5, $6) returning id`,
-      [booking.roomId, booking.memberId, booking.title, booking.attendees, booking.startsAt, booking.endsAt],
-    );
-    return this.mustGet(rows[0]?.id);
+    try {
+      const { rows } = await this.db.query<{ id: number }>(
+        `insert into booking (room_id, member_id, title, attendees, starts_at, ends_at)
+         values ($1, $2, $3, $4, $5, $6) returning id`,
+        [booking.roomId, booking.memberId, booking.title, booking.attendees, booking.startsAt, booking.endsAt],
+      );
+      return await this.mustGet(rows[0]?.id);
+    } catch (error) {
+      // Le service vérifie déjà le créneau ; ce cas reste celui d'une demande concurrente arrivée entre-temps.
+      if (isOverlap(error)) {
+        throw new DomainError(
+          'ROOM_ALREADY_BOOKED',
+          `room ${booking.roomId} is already booked at that time`,
+          'startsAt',
+        );
+      }
+      throw error;
+    }
   }
 
   async cancel(id: number, at: Date): Promise<Booking> {

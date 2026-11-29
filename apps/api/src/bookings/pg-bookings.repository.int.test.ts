@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { connect } from '../database.js';
+import { DomainError } from '../shared/domain-error.js';
 import { parisInstant } from '../shared/paris-time.js';
 import { clearTables, insertMember, insertRoom } from '../testing/test-database.js';
 import type { NewBooking } from './booking.js';
@@ -60,6 +61,37 @@ describe('PgBookingsRepository.create', () => {
 
   it('refuses a booking that ends before it starts', async () => {
     await expect(book({ from: 660, to: 600 })).rejects.toThrow();
+  });
+
+  it('keeps only one of two simultaneous bookings of the same slot in the same room', async () => {
+    const results = await Promise.allSettled([
+      book({ from: 10 * 60, to: 11 * 60, title: 'Première' }),
+      book({ from: 10 * 60 + 30, to: 11 * 60 + 30, memberId: yanis, title: 'Seconde' }),
+    ]);
+
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    const rejected = results.filter((result) => result.status === 'rejected');
+    expect(rejected).toHaveLength(1);
+    const error: unknown = rejected[0]?.reason;
+    expect(error).toBeInstanceOf(DomainError);
+    expect(error).toMatchObject({ code: 'ROOM_ALREADY_BOOKED', field: 'startsAt', status: 409 });
+    expect(await bookings.listBetween(at(0), at(0, '2026-11-04'))).toHaveLength(1);
+  });
+
+  it('accepts a booking that starts when the previous one ends', async () => {
+    await book({ from: 9 * 60, to: 10 * 60 });
+    await expect(book({ from: 10 * 60, to: 11 * 60 })).resolves.toMatchObject({ id: 2 });
+  });
+
+  it('accepts the same slot in another room', async () => {
+    await book({ from: 9 * 60, to: 10 * 60 });
+    await expect(book({ from: 9 * 60, to: 10 * 60, roomId: atelier })).resolves.toMatchObject({ id: 2 });
+  });
+
+  it('frees the slot of a cancelled booking', async () => {
+    const cancelled = await book({ from: 9 * 60, to: 10 * 60 });
+    await bookings.cancel(cancelled.id, new Date('2026-11-02T16:20:00Z'));
+    await expect(book({ from: 9 * 60, to: 10 * 60, memberId: yanis })).resolves.toMatchObject({ id: 2 });
   });
 });
 

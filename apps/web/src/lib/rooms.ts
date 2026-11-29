@@ -18,3 +18,13 @@ export function floorLabel(floor: number): string {
 export function seatsLabel(capacity: number): string {
   return capacity > 1 ? `${capacity} places` : `${capacity} place`;
 }
+
+/** Minuscules, sans accents ni espaces autour : « Salon Étoilé » → « salon etoile ». */
+function normalizeName(value: string): string {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+}
+
+/** Le nom contient la recherche, sans tenir compte de la casse ni des accents ; une recherche vide garde tout. */
+export function matchesName(name: string, query: string): boolean {
+  return normalizeName(name).includes(normalizeName(query));
+}

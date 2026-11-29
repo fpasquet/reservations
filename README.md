@@ -45,7 +45,7 @@ Les ports se changent dans `.env` (`WEB_PORT`, `API_PORT`, `POSTGRES_PORT`).
 
 ```
 docs/reglement.md         règlement intérieur de La Verrière
-docker-compose.yml        environnement de développement : db, api, web, install, migrate, seed, db-test, api-test
+docker-compose.yml        environnement de développement : db, api, web, install, migrate, seed, db-test, api-test, *-e2e
 apps/
   api/                    API NestJS (Dockerfile : étapes dev et run)
     migrations/           migrations SQL, appliquées dans l'ordre par make db-migrate
@@ -62,6 +62,7 @@ apps/
       components/ui/      composants de base (Button, Badge, Card, Dialog, Input, Select, Tabs, Toast…)
       components/         planning, salles, réservations, en-tête
       lib/                appels à l'API, horloge, calcul des créneaux, dates, messages d'erreur
+  e2e/                    tests de bout en bout (Playwright) : parcours des membres, données créées par chaque test
 ```
 
 L'API répond en JSON ; une erreur a la forme `{ statusCode, code, message, field? }`. Les routes qui modifient une
@@ -84,6 +85,7 @@ Toutes les commandes passent par le Makefile, qui lance `docker compose`.
 | `make db-reset`     | vide la base, applique toutes les migrations et charge le jeu d'exemple                         |
 | `make test`         | tests unitaires (Vitest), sans base de données                                                  |
 | `make test-db`      | tests d'intégration de l'API (`*.int.test.ts`) contre une base Postgres jetable                 |
+| `make e2e`          | tests de bout en bout (Playwright) sur une pile jetable, `make e2e args="--grep annuler"`       |
 | `make lint`         | analyse le code (ESLint), sans avertissement toléré                                             |
 | `make typecheck`    | vérifie les types                                                                               |
 | `make build`        | construit l'API et l'interface                                                                  |
@@ -100,6 +102,12 @@ Toutes les commandes passent par le Makefile, qui lance `docker compose`.
 - `make test-db` : les dépôts Postgres (`*.int.test.ts`, `apps/api/vitest.int.config.ts`) contre `reservations_test`,
   une base jetable (service `db-test`, en mémoire) : elle repart d'un schéma vide, reçoit toutes les migrations, puis
   disparaît après les tests.
+- `make e2e` : les parcours des membres dans un vrai navigateur (Playwright, `apps/e2e/tests/*.spec.ts`). Une pile à
+  part, sans port sur la machine, à côté de celle de développement : base jetable `db-e2e` (migrée au démarrage de
+  `api-e2e`), API `api-e2e`, interface construite `web-e2e`, et le service `e2e` dans l'image officielle de Playwright.
+  L'heure y est fixe (`FAKE_NOW` du service `api-e2e` dans `docker-compose.yml`) : les dates des tests en découlent.
+  Chaque test crée sa salle et ses membres, à un nom unique (fixture `data` de `apps/e2e/tests/fixtures.ts`) : les
+  tests tournent en parallèle, sans jeu d'exemple. Traces des échecs : `apps/e2e/test-results/`.
 
 ## Horloge réglable
 

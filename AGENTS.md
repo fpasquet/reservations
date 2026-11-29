@@ -21,11 +21,12 @@ Instructions pour les personnes et les agents qui contribuent à ce dépôt.
   utilisable au clavier.
 - Tout tourne dans Docker Compose (`docker-compose.yml`) ; seuls Docker et make sont installés sur la machine. Les
   commandes passent par le Makefile (`make help`) : `make install`, `make up`, `make db-migrate`, `make db-seed`,
-  `make dev`, `make test`, `make test-db`, `make lint`, `make typecheck`, `make build`, `make check` ; une dépendance
-  s'ajoute par `make pnpm args="add …"`.
+  `make dev`, `make test`, `make test-db`, `make e2e`, `make lint`, `make typecheck`, `make build`, `make check` ; une
+  dépendance s'ajoute par `make pnpm args="add …"`.
 - Toute règle métier est testée (Vitest, à côté du code : `*.test.ts`) ; les routes de l'API se testent avec supertest
   sur les dépôts en mémoire (`apps/api/src/testing/`). Les requêtes SQL et les migrations se testent contre Postgres
-  (`*.int.test.ts`, `make test-db`).
+  (`*.int.test.ts`, `make test-db`). Les parcours des membres se testent dans un navigateur (Playwright,
+  `apps/e2e/tests/`, `make e2e`) : chaque test crée ses données, à un nom unique, et les dates découlent de `FAKE_NOW`.
 - L'heure courante vient de l'horloge (`CLOCK` dans l'API, `currentTime()` dans l'interface), jamais de `new Date()` :
   `FAKE_NOW` la règle pour les démos et les tests.
 - Avant de rendre la main : `make check` (format, lint, types, tests, build), et `make test-db` si le SQL ou une

@@ -10,7 +10,15 @@ import tseslint from 'typescript-eslint';
 const WEB = 'apps/web/**';
 
 export default defineConfig(
-  globalIgnores(['**/node_modules/', '**/dist/', '**/.next/', '**/.turbo/', '**/next-env.d.ts']),
+  globalIgnores([
+    '**/node_modules/',
+    '**/dist/',
+    '**/.next/',
+    '**/.turbo/',
+    '**/next-env.d.ts',
+    '**/test-results/',
+    '**/playwright-report/',
+  ]),
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
   js.configs.recommended,
   // Next.js d'abord, sans son bloc typescript-eslint : celui du dépôt, avec les types, vient après.

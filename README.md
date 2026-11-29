@@ -7,11 +7,16 @@ trouvent une salle selon sa capacité et ses équipements, réservent un crénea
   réservation, déjà remplie.
 - **Salles** : les neuf salles de l'espace, filtrables par capacité et par équipement, et le planning du jour de
   chacune.
-- **Mes réservations** : les réservations à venir et passées du membre connecté, et l'annulation.
+- **Mes réservations** : les réservations à venir et passées du membre connecté, l'annulation, et ses inscriptions en
+  liste d'attente.
 
 Règles de réservation : de 8h00 à 20h00 (heure de Paris), au quart d'heure, 4 heures au plus, pas de chevauchement dans
 une même salle (une réservation peut commencer à l'heure où la précédente finit), pas plus de participants que de
 places, pas de créneau passé. Une réservation s'annule par la personne qui l'a faite, avant son début.
+
+Liste d'attente : quand le créneau voulu est pris, le membre s'y inscrit. Si la réservation est annulée, le premier
+inscrit en est prévenu dans « Mes réservations » ; le créneau lui est retenu 30 minutes pour confirmer, puis passe au
+suivant. Une inscription disparaît quand son créneau a commencé.
 
 Les règles de la maison (horaires, formules, tarifs, réservations) sont écrites dans le
 [règlement intérieur](docs/reglement.md).
@@ -53,6 +58,7 @@ apps/
       rooms/              salles : GET /api/rooms?capacity=&equipment=, GET /api/rooms/:id
       members/            membres : GET /api/members
       bookings/           réservations : règles, GET /api/bookings?date= ou ?memberId=, POST, DELETE /:id
+      waitlist/           liste d'attente : GET /api/waitlist?memberId=, POST, POST /:id/confirm, DELETE /:id
       shared/             heure de Paris, erreurs de l'API, horloge
       scripts/            migrate.ts, seed.ts
       testing/            dépôts en mémoire, application de test, préparation de la base de test

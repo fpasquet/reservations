@@ -4,6 +4,7 @@ import { ROOMS_REPOSITORY, type RoomsRepository } from '../rooms/rooms.repositor
 import { CLOCK, type Clock } from '../shared/clock.js';
 import { DomainError } from '../shared/domain-error.js';
 import { parisDayRange } from '../shared/paris-time.js';
+import { WaitlistService } from '../waitlist/waitlist.service.js';
 import type { Booking, BookingRequest } from './booking.js';
 import { checkCancellation, checkCapacity, checkSlot, overlaps } from './booking-rules.js';
 import { BOOKINGS_REPOSITORY, type BookingsRepository } from './bookings.repository.js';
@@ -15,6 +16,7 @@ export class BookingsService {
     @Inject(ROOMS_REPOSITORY) private readonly rooms: RoomsRepository,
     @Inject(MEMBERS_REPOSITORY) private readonly members: MembersRepository,
     @Inject(CLOCK) private readonly clock: Clock,
+    @Inject(WaitlistService) private readonly waitlist: WaitlistService,
   ) {}
 
   /** Le planning d'une journée (YYYY-MM-DD, à Paris), de toutes les salles ou d'une seule. */
@@ -34,8 +36,10 @@ export class BookingsService {
     const room = await this.rooms.get(request.roomId);
     if (!room) throw new DomainError('ROOM_NOT_FOUND', `room ${request.roomId} not found`, 'roomId');
 
-    checkSlot(request, this.clock.now());
+    const now = this.clock.now();
+    checkSlot(request, now);
     checkCapacity(room, request.attendees);
+    await this.waitlist.refresh(now);
 
     const sameRoom = await this.bookings.listBetween(request.startsAt, request.endsAt, room.id);
     const conflict = sameRoom.find(
@@ -46,6 +50,10 @@ export class BookingsService {
     if (conflict) {
       throw new DomainError('ROOM_ALREADY_BOOKED', `${room.name} is already booked at that time`, 'startsAt');
     }
+    // Un créneau libéré reste retenu pour le premier inscrit de la liste d'attente pendant son délai de confirmation.
+    if (await this.waitlist.isOnHold(request, now)) {
+      throw new DomainError('SLOT_ON_HOLD', `${room.name} is held for a member of the waitlist`, 'startsAt');
+    }
 
     return this.bookings.create({ ...request, memberId });
   }
@@ -55,6 +63,9 @@ export class BookingsService {
     if (!booking) throw new DomainError('BOOKING_NOT_FOUND', `booking ${bookingId} not found`);
     const now = this.clock.now();
     checkCancellation(booking, memberId, now);
-    return this.bookings.cancel(bookingId, now);
+    const cancelled = await this.bookings.cancel(bookingId, now);
+    // Le créneau libéré est proposé au premier inscrit de la liste d'attente.
+    await this.waitlist.refresh(now);
+    return cancelled;
   }
 }

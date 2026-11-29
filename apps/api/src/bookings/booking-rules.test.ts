@@ -37,6 +37,17 @@ describe('checkSlot', () => {
     });
   });
 
+  it('accepts a slot that ends at closing time', () => {
+    expect(() => checkSlot(slot('19:00', '20:00'), now)).not.toThrow();
+  });
+
+  it('refuses a slot that starts at closing time', () => {
+    expect(errorOf(() => checkSlot(slot('20:00', '20:15'), now))).toMatchObject({
+      code: 'OUTSIDE_OPENING_HOURS',
+      field: 'startsAt',
+    });
+  });
+
   it('refuses a slot that ends after closing time', () => {
     expect(errorOf(() => checkSlot(slot('19:00', '20:15'), now))).toMatchObject({
       code: 'OUTSIDE_OPENING_HOURS',
@@ -90,7 +101,7 @@ describe('checkSlot', () => {
     const before = new Date('2026-03-01T12:00:00Z');
     const paris = (time: string) => new Date(`${day}T${time}:00${offset}`);
     expect(() => checkSlot({ startsAt: paris('08:00'), endsAt: paris('09:00') }, before)).not.toThrow();
-    expect(() => checkSlot({ startsAt: paris('18:45'), endsAt: paris('19:45') }, before)).not.toThrow();
+    expect(() => checkSlot({ startsAt: paris('16:00'), endsAt: paris('20:00') }, before)).not.toThrow();
     expect(errorOf(() => checkSlot({ startsAt: paris('07:45'), endsAt: paris('09:00') }, before)).code).toBe(
       'OUTSIDE_OPENING_HOURS',
     );

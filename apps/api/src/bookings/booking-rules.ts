@@ -17,7 +17,9 @@ interface Slot {
   endsAt: Date;
 }
 
-const isOpenAt = (minutes: number): boolean => minutes >= OPENING_TIME && minutes < CLOSING_TIME;
+// Une réservation peut commencer à 8h00 et finir à 20h00, pas commencer à 20h00 ni finir à 8h00.
+const canStartAt = (minutes: number): boolean => minutes >= OPENING_TIME && minutes < CLOSING_TIME;
+const canEndAt = (minutes: number): boolean => minutes > OPENING_TIME && minutes <= CLOSING_TIME;
 
 // Le décalage de Paris avec UTC est d'une heure ronde : un quart d'heure UTC est un quart d'heure de Paris.
 const isOnStep = (instant: Date): boolean => instant.getTime() % (STEP_MINUTES * MINUTE) === 0;
@@ -38,10 +40,10 @@ export function checkSlot({ startsAt, endsAt }: Slot, now: Date): void {
   }
   const start = parisDateTime(startsAt);
   const end = parisDateTime(endsAt);
-  if (!isOpenAt(start.minutes)) {
+  if (!canStartAt(start.minutes)) {
     throw new DomainError('OUTSIDE_OPENING_HOURS', 'the space is open from 8:00 to 20:00', 'startsAt');
   }
-  if (end.date !== start.date || !isOpenAt(end.minutes)) {
+  if (end.date !== start.date || !canEndAt(end.minutes)) {
     throw new DomainError('OUTSIDE_OPENING_HOURS', 'the space is open from 8:00 to 20:00', 'endsAt');
   }
   if (endsAt.getTime() - startsAt.getTime() > MAX_DURATION_MINUTES * MINUTE) {

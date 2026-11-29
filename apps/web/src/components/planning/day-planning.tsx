@@ -16,6 +16,10 @@ import { CalendarIcon, PlusIcon } from '../ui/icons';
 import { DateNav } from './date-nav';
 import { PlanningGrid } from './planning-grid';
 
+/**
+ * Planning d'une journée : salles, réservations et création de réservation.
+ * Un jour de fermeture (dont un jour férié) affiche « Fermé · » suivi de son nom à la place de la grille.
+ */
 export function DayPlanning({ date, today }: { date: string; today: string }) {
   const router = useRouter();
   const rooms = useResource('rooms', () => getRooms());

@@ -13,6 +13,7 @@ const TIMEOUT_MS = 5_000;
 // Après un échec, on ne relance pas l'API à chaque requête : on réessaie au plus une fois par heure.
 const RETRY_AFTER_MS = 60 * 60_000;
 
+/** Interroge l'API calendrier.api.gouv.fr (délai de 5 s) et renvoie sa réponse JSON brute ; lève une erreur si elle échoue. */
 export const fetchPublicHolidays: HolidaysFetcher = async () => {
   const response = await fetch(PUBLIC_HOLIDAYS_URL, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!response.ok) throw new Error(`${PUBLIC_HOLIDAYS_URL} answered ${response.status}`);

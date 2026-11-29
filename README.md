@@ -4,9 +4,9 @@ L'outil de réservation des salles de **La Verrière**, espace de coworking : le
 trouvent une salle selon sa capacité et ses équipements, réservent un créneau et gèrent leurs réservations.
 
 - **Planning** : une journée, une ligne par salle, de 8h00 à 20h00 ; un clic sur un créneau libre ouvre la
-  réservation, déjà remplie.
-- **Salles** : les neuf salles de l'espace, filtrables par capacité et par équipement, et le planning du jour de
-  chacune.
+  réservation, déjà remplie, avec le coût estimé du créneau (tarif horaire × durée, HT).
+- **Salles** : les neuf salles de l'espace, filtrables par capacité et par équipement, avec leur tarif horaire HT
+  (par exemple « 25,00 € HT / h ») et le planning du jour de chacune.
 - **Mes réservations** : les réservations à venir et passées du membre connecté, et l'annulation.
 
 Règles de réservation : de 8h00 à 20h00 (heure de Paris), au quart d'heure, 4 heures au plus, pas de chevauchement dans
@@ -14,7 +14,9 @@ une même salle (une réservation peut commencer à l'heure où la précédente 
 places, pas de créneau passé. Une réservation s'annule par la personne qui l'a faite, avant son début.
 
 Les règles de la maison (horaires, formules, tarifs, réservations) sont écrites dans le
-[règlement intérieur](docs/reglement.md).
+[règlement intérieur](docs/reglement.md). Le tarif horaire de chaque salle est stocké en centimes (`room.hourly_rate`,
+`hourlyRate` dans l'API) ; le coût d'un créneau est calculé par l'interface (tarif × durée) et n'est pas enregistré
+avec la réservation.
 
 Il n'y a pas encore d'authentification : on choisit son nom dans l'en-tête (« Connecté en tant que »), et ce choix est
 gardé dans le navigateur.
@@ -61,7 +63,7 @@ apps/
       app/                pages : planning (/), salles (/rooms, /rooms/:id), mes réservations (/my-bookings)
       components/ui/      composants de base (Button, Badge, Card, Dialog, Input, Select, Tabs, Toast…)
       components/         planning, salles, réservations, en-tête
-      lib/                appels à l'API, horloge, calcul des créneaux, dates, messages d'erreur
+      lib/                appels à l'API, horloge, calcul des créneaux, tarifs et coûts, dates, messages d'erreur
 ```
 
 L'API répond en JSON ; une erreur a la forme `{ statusCode, code, message, field? }`. Les routes qui modifient une
